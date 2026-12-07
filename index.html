@@ -14,7 +14,7 @@
    PICTURE: the big flip card itself — white paper, faint blue rules, red margin rule
    COLOUR and TYPE: cobalt field, white paper, coral rule, yellow star; Unbounded titles + Onest text
    LAYOUT: cobalt band with title, mode tabs and the card; white band with the term list below */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0f17);--ink:light-dark(#15172b,#eceefa);--mut:light-dark(#5b5f7a,#a3a7c2);--cob:light-dark(#2a3bd1,#1b2596);--paper:light-dark(#fff,#1b1d2c);--pin:light-dark(#15172b,#eceefa);--line:light-dark(#e1e4f0,#2c2f45);--soft:light-dark(#f3f4f9,#171927);--ruled:light-dark(#e2e8fb,#252945);--rule:#ff5a4e;--star:#ffc928;--ok:light-dark(#0e8a45,#3ddc84);--bad:light-dark(#d4372c,#ff7a70);--acc:light-dark(#2a3bd1,#9aa6ff)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0f17);--ink:light-dark(#15172b,#eceefa);--mut:light-dark(#5b5f7a,#a3a7c2);--cob:light-dark(#2a3bd1,#1b2596);--paper:light-dark(#fff,#1b1d2c);--pin:light-dark(#15172b,#eceefa);--line:light-dark(#e1e4f0,#2c2f45);--soft:light-dark(#f3f4f9,#171927);--ruled:light-dark(#e2e8fb,#252945);--rule:#ff5a4e;--star:#ffc928;--ok:light-dark(#0e8a45,#3ddc84);--bad:light-dark(#d4372c,#ff7a70);--acc:light-dark(#2a3bd1,#9aa6ff);--on:#fff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Onest,system-ui,sans-serif;overflow-x:clip}
@@ -23,39 +23,52 @@ button,input,select,textarea{font-family:inherit}
 .wrap{max-width:1040px;margin:0 auto;padding-inline:max(4vw,16px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>try{const u=JSON.parse(localStorage.getItem('kartky.ui')||'{}'),c=u.bg,L=function(h){const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4}).reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0)};if(/^#[0-9a-f]{6}$/i.test(c||'')){const r=document.documentElement.style;r.setProperty('--cob',c);r.setProperty('--on',L(c)>.179?'#15172b':'#fff')}}catch(e){}</script>
 </head>
 <body>
 <style>
-.top{background:var(--cob);color:#fff}
+.top{background:var(--cob);color:var(--on)}
 .hb{display:flex;align-items:center;gap:8px 12px;padding-block:8px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;font:700 19px/1 Unbounded,sans-serif;cursor:pointer;min-height:44px;padding:0}
+.brand{display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--on);font:700 19px/1 Unbounded,sans-serif;cursor:pointer;min-height:44px;padding:0}
 .nav{display:flex;gap:2px;margin-left:auto}
-.nav button{background:none;border:0;color:#fff;opacity:.85;font:500 15px Onest,sans-serif;padding:0 12px;border-radius:10px;cursor:pointer;min-height:44px}
-.nav button:hover{background:rgba(255,255,255,.12);opacity:1}
-.st{font-size:13px;color:rgba(255,255,255,.78);white-space:nowrap}
+.nav button{background:none;border:0;color:var(--on);opacity:.85;font:500 15px Onest,sans-serif;padding:0 12px;border-radius:10px;cursor:pointer;min-height:44px}
+.nav button:hover{background:color-mix(in srgb,var(--on) 12%,transparent);opacity:1}
+.hb{position:relative}
+.pal{display:grid;place-items:center;width:44px}
+.pal svg{width:22px;height:22px}
+.pop{position:absolute;right:max(4vw,16px);top:58px;z-index:15;background:var(--paper);color:var(--pin);border-radius:16px;padding:16px;box-shadow:0 18px 44px -12px rgba(0,0,30,.5);width:min(310px,calc(100vw - 32px))}
+.pop h3{font:600 16px Onest,sans-serif;margin:0 0 12px}
+.sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.sw button{aspect-ratio:1;min-height:44px;border-radius:12px;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
+.cust{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px;cursor:pointer}
+.cust input{width:52px;height:44px;border:0;padding:0;background:none;cursor:pointer}
+.pop .btn{margin-top:12px;width:100%}
+.st{font-size:13px;color:color-mix(in srgb,var(--on) 78%,transparent);white-space:nowrap}
 .st::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#7cf0a9;margin-right:6px;vertical-align:1px}
 .st.w::before{background:var(--star)}
 @media(max-width:600px){.st{order:3;width:100%}.nav .nn{display:none}}
 </style>
 <header class="top"><div class="wrap hb">
-  <button class="brand" data-a="lib" aria-label="Картки — мої набори"><svg width="30" height="26" viewBox="0 0 30 26" aria-hidden="true"><rect x="7" y="1" width="22" height="16" rx="3" fill="#fff" opacity=".45" transform="rotate(6 18 9)"/><rect x="1" y="7" width="22" height="16" rx="3" fill="#fff"/><path d="M1 12h22" stroke="#ff5a4e" stroke-width="1.6"/><path d="M5 16.5h14M5 19.5h10" stroke="#2a3bd1" stroke-width="1.4" opacity=".5"/></svg><span>Картки</span></button>
-  <nav class="nav"><button data-a="lib">Мої набори</button><button data-a="new" class="nn">+ Новий набір</button></nav>
+  <button class="brand" data-a="lib" aria-label="Картки — мої набори"><svg width="30" height="26" viewBox="0 0 30 26" aria-hidden="true"><rect x="7" y="1" width="22" height="16" rx="3" fill="currentColor" opacity=".45" transform="rotate(6 18 9)"/><rect x="1" y="7" width="22" height="16" rx="3" fill="currentColor"/><path d="M1 12h22" stroke="#ff5a4e" stroke-width="1.6"/><path d="M5 16.5h14M5 19.5h10" stroke="#2a3bd1" stroke-width="1.4" opacity=".5"/></svg><span>Картки</span></button>
+  <nav class="nav"><button data-a="lib">Мої набори</button><button data-a="new" class="nn">+ Новий набір</button><button class="pal" data-a="theme" aria-label="Колір фону" aria-expanded="false" title="Колір фону"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3a9 9 0 100 18c1.3 0 2-.8 2-1.8 0-1.3-1-1.7-1-2.8 0-1 .8-1.6 1.9-1.6H17a4 4 0 004-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7.2" r="1.3" fill="currentColor"/><circle cx="15" cy="7.6" r="1.3" fill="currentColor"/></svg></button></nav>
+  <div class="pop" id="pop" hidden role="dialog" aria-label="Колір фону"></div>
   <span class="st" id="st">Зберігається в цьому браузері</span>
 </div></header>
 
 <style>
-.stage{background:var(--cob);color:#fff;padding-block:14px clamp(28px,4vw,48px)}
+.stage{background:var(--cob);color:var(--on);padding-block:14px clamp(28px,4vw,48px)}
 .band2{padding-block:clamp(24px,4vw,44px)}
 h1{font:600 clamp(26px,4vw,40px)/1.08 Unbounded,sans-serif;margin:0;text-wrap:balance}
 h2{font:600 clamp(19px,2.4vw,23px)/1.2 Unbounded,sans-serif;margin:0;text-wrap:balance}
 .dhead{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px}
-.meta{margin:8px 0 0;color:rgba(255,255,255,.82);font-size:15px}
+.meta{margin:8px 0 0;color:color-mix(in srgb,var(--on) 82%,transparent);font-size:15px}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--pin);font:600 15px Onest,sans-serif;cursor:pointer;white-space:nowrap}
 .btn:disabled{opacity:.4;cursor:default}
-.btn.pri{background:var(--cob);color:#fff;border-color:transparent}
-.btn.gb{background:rgba(255,255,255,.14);color:#fff;border-color:transparent}.btn.gb:hover{background:rgba(255,255,255,.24)}
-.btn.wh{background:#fff;color:#1f2db0;border-color:transparent}
+.btn.pri{background:var(--cob);color:var(--on);border-color:transparent}
+.btn.gb{background:color-mix(in srgb,var(--on) 14%,transparent);color:var(--on);border-color:transparent}.btn.gb:hover{background:color-mix(in srgb,var(--on) 24%,transparent)}
+.btn.wh{background:var(--on);color:var(--cob);border-color:transparent}
 .btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
 .ic{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--mut);border-radius:12px;cursor:pointer;flex:none}
 .ic:hover{background:var(--soft)}.ic:disabled{opacity:.35;cursor:default}
@@ -64,24 +77,24 @@ h2{font:600 clamp(19px,2.4vw,23px)/1.2 Unbounded,sans-serif;margin:0;text-wrap:b
 .star.on svg path{fill:var(--star);stroke:var(--star)}
 .spk{display:none}.tts .spk{display:grid}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:18px;padding:2px}
-.tab{flex:none;min-height:44px;padding:0 18px;border-radius:99px;border:0;background:rgba(255,255,255,.13);color:#fff;font:600 15px Onest,sans-serif;cursor:pointer}
-.tab:hover{background:rgba(255,255,255,.22)}
-.tab[aria-selected=true]{background:#fff;color:#1f2db0}
+.tab{flex:none;min-height:44px;padding:0 18px;border-radius:99px;border:0;background:color-mix(in srgb,var(--on) 13%,transparent);color:var(--on);font:600 15px Onest,sans-serif;cursor:pointer}
+.tab:hover{background:color-mix(in srgb,var(--on) 22%,transparent)}
+.tab[aria-selected=true]{background:var(--on);color:var(--cob)}
 @media(max-width:600px){.tab{padding:0 14px;font-size:14px}}
 .panel{background:var(--paper);color:var(--pin);border-radius:18px;padding:clamp(18px,3vw,32px);box-shadow:0 18px 40px -22px rgba(0,0,30,.6)}
 .mut{color:var(--mut);font-size:14px}
 .warn{color:var(--bad);font-weight:600;margin:10px 0 0;min-height:1px}
-.opts{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;color:rgba(255,255,255,.92);font-size:15px}
+.opts{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;color:color-mix(in srgb,var(--on) 92%,transparent);font-size:15px}
 .tg{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
-.tg input{width:20px;height:20px;accent-color:#fff;margin:0}
+.tg input{width:20px;height:20px;accent-color:var(--on);margin:0}
 .sel{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .sel select{font-size:16px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--pin);min-height:44px}
-.hint{margin:0;font-size:13px;color:rgba(255,255,255,.7)}
+.hint{margin:0;font-size:13px;color:color-mix(in srgb,var(--on) 70%,transparent)}
 @media(hover:none){.hint{display:none}}
 /* flashcard */
 .fc{display:grid;gap:14px}
 .card3d{position:relative;height:clamp(250px,44vh,410px);perspective:1600px;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:18px}
-.stk{position:absolute;inset:9px -7px -9px 7px;border-radius:18px;background:rgba(255,255,255,.2);transform:rotate(1.3deg)}
+.stk{position:absolute;inset:9px -7px -9px 7px;border-radius:18px;background:color-mix(in srgb,var(--on) 20%,transparent);transform:rotate(1.3deg)}
 .inner{position:absolute;inset:0;transition:transform .5s cubic-bezier(.3,.7,.25,1);transform-style:preserve-3d}
 .card3d.on .inner{transform:rotateY(180deg)}
 .card3d.tall{height:clamp(360px,68vh,680px)}
@@ -105,13 +118,13 @@ h2{font:600 clamp(19px,2.4vw,23px)/1.2 Unbounded,sans-serif;margin:0;text-wrap:b
 .card3d.inR{animation:inR .22s ease-out}.card3d.inL{animation:inL .22s ease-out}
 @keyframes inR{from{transform:translateX(28px);opacity:0}}@keyframes inL{from{transform:translateX(-28px);opacity:0}}
 .ctl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
-.rb{min-height:54px;background:rgba(255,255,255,.13);color:#fff;border-color:transparent}
-.rb:hover:not(:disabled){background:rgba(255,255,255,.24)}
+.rb{min-height:54px;background:color-mix(in srgb,var(--on) 13%,transparent);color:var(--on);border-color:transparent}
+.rb:hover:not(:disabled){background:color-mix(in srgb,var(--on) 24%,transparent)}
 .rb b{min-width:28px;height:24px;padding:0 7px;border-radius:99px;display:grid;place-items:center;font-size:13px;color:#fff}
 .no b{background:var(--rule)}.yes b{background:#14a352}
 .rb svg{width:22px;height:22px}
-.cnt{display:flex;align-items:center;gap:4px;color:#fff;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cnt .ic{color:#fff}.cnt .ic:hover{background:rgba(255,255,255,.14)}
+.cnt{display:flex;align-items:center;gap:4px;color:var(--on);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cnt .ic{color:var(--on)}.cnt .ic:hover{background:color-mix(in srgb,var(--on) 14%,transparent)}
 @media(max-width:600px){.rb span{display:none}}
 .done{display:grid;gap:16px;justify-items:center;text-align:center}
 .done p{margin:0}
@@ -195,19 +208,19 @@ kbd{font:600 12px Onest,sans-serif;border:1.5px solid var(--line);border-radius:
 @media(max-width:600px){.terms li{grid-template-columns:minmax(0,1fr) auto}.ib{grid-column:2;grid-row:1/span 3;align-self:start}.terms .tt,.terms .dd,.terms .pill{grid-column:1}}
 /* library */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:20px}
-.deck{text-align:left;display:flex;flex-direction:column;gap:6px;padding:20px;min-height:160px;border:0;border-radius:16px;background:var(--paper);color:var(--pin);cursor:pointer;font:inherit;box-shadow:7px 7px 0 rgba(255,255,255,.2),0 16px 30px -18px rgba(0,0,30,.7);transition:transform .15s}
+.deck{text-align:left;display:flex;flex-direction:column;gap:6px;padding:20px;min-height:160px;border:0;border-radius:16px;background:var(--paper);color:var(--pin);cursor:pointer;font:inherit;box-shadow:7px 7px 0 color-mix(in srgb,var(--on) 20%,transparent),0 16px 30px -18px rgba(0,0,30,.7);transition:transform .15s}
 .deck:hover{transform:translateY(-3px)}
 .dt{font:700 19px/1.25 Onest,sans-serif;overflow-wrap:anywhere}
 .dd2{color:var(--mut);font-size:14px;overflow-wrap:anywhere}
 .dm{margin-top:auto;font-size:14px;color:var(--mut)}
 .bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
-.newd{align-items:center;justify-content:center;background:rgba(255,255,255,.08);color:#fff;border:2px dashed rgba(255,255,255,.5);box-shadow:none;font-weight:600}
+.newd{align-items:center;justify-content:center;background:color-mix(in srgb,var(--on) 8%,transparent);color:var(--on);border:2px dashed color-mix(in srgb,var(--on) 50%,transparent);box-shadow:none;font-weight:600}
 .newd span{font-size:34px;line-height:1}
 .search{max-width:360px;margin-bottom:18px;border-color:transparent}
 /* editor */
 .ef{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px}
 @media(max-width:600px){.ef{grid-template-columns:minmax(0,1fr)}}
-.fl span{display:block;font-size:14px;font-weight:600;margin-bottom:6px;color:rgba(255,255,255,.85)}
+.fl span{display:block;font-size:14px;font-weight:600;margin-bottom:6px;color:color-mix(in srgb,var(--on) 85%,transparent)}
 .fl .inp{border-color:transparent}
 .imp{border:1.5px solid var(--line);border-radius:14px;padding:0 16px;margin-bottom:16px}
 .imp summary{cursor:pointer;font-weight:600;min-height:52px;display:flex;align-items:center}
@@ -507,6 +520,17 @@ function edSave(){const d=dr.d;d.title=String(d.title||'').trim()||'Без на�
  d.cards=cs;const i=decks.findIndex(x=>x.id===d.id);if(i>=0)decks[i]=d;else decks.unshift(d);
  curId=d.id;view='deck';if(dr.isNew)mode='cards';save(d);dr=null;render();toast('Набір збережено')}
 
+/* ---------- background colour ---------- */
+const SW=[['Кобальт (як було)',''],['Графіт','#2b2f3a'],['Ялиновий','#24584a'],['Сливовий','#5b3a62'],['Нічний','#14161f'],['Сіро-блакитний','#9fb1c2'],['Шавлія','#b9c7b2'],['Пісочний','#e6dac4'],['Пудровий','#ead3d6'],['Світлий','#eef0f2']];
+const lum=function(h){const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4}).reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0)};
+const okHex=c=>/^#[0-9a-f]{6}$/i.test(c||'');
+function applyBg(){const r=document.documentElement.style,c=okHex(ui.bg)?ui.bg:'';if(!c){r.removeProperty('--cob');r.removeProperty('--on')}else{r.setProperty('--cob',c);r.setProperty('--on',lum(c)>.179?'#15172b':'#fff')}
+ $$('#pop [data-a="bg"]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===(c||'')));const ci=$('#bgc');if(ci&&c)ci.value=c}
+function togglePal(open){const p=$('#pop'),b=$('[data-a="theme"]');open=open??p.hidden;
+ if(open&&!p.innerHTML)p.innerHTML=`<h3>Колір фону</h3><div class="sw">${SW.map(([n,c])=>`<button data-a="bg" data-c="${c}" title="${n}" aria-label="${n}" style="background:${c||'#2a3bd1'}"></button>`).join('')}</div><label class="cust"><input type="color" id="bgc" value="${okHex(ui.bg)?ui.bg:'#2a3bd1'}"><span>Свій колір</span></label>`;
+ p.hidden=!open;b.setAttribute('aria-expanded',open);if(open)applyBg()}
+function setBg(c){ui.bg=c;lsSet(UIK,ui);applyBg()}
+
 /* ---------- photo viewer ---------- */
 const Z={s:1,x:0,y:0,pts:new Map(),d0:0,s0:1};
 function openZoom(src,cap){if(!src)return;let v=$('#zv');
@@ -544,6 +568,8 @@ function act(a,b){const d=cur();
  case'say':{const c=d.cards.find(x=>x.id===b.dataset.id);if(c)say(c.t);break}
  case'sayc':{const c=d.cards.find(x=>x.id===fc.ids[fc.i]);if(c){const front=ui.front==='d'?c.d:c.t,back=ui.front==='d'?c.t:c.d;say(hasImg(c)?c.t:fc.flip?back:front)}break}
  case'more':b.classList.toggle('open');break;
+ case'theme':togglePal();break;
+ case'bg':setBg(b.dataset.c);break;
  case'zoomsrc':openZoom(b.dataset.src,b.dataset.cap);break;
  case'zoomc':{const c=d.cards.find(x=>x.id===fc.ids[fc.i]);if(c)openZoom(safeImg(c.img),fc.flip!==(ui.front==='d')?c.t:'');break}
  case'zv-in':zCenter(1.5);break;case'zv-out':zCenter(1/1.5);break;case'zv-fit':Z.s=1;zApply();break;case'zv-close':closeZoom();break;
@@ -574,7 +600,8 @@ function act(a,b){const d=cur();
   else{removeDeck(dr.d.id);dr=null;view='lib';render();toast('Набір видалено')}break;
  }}
 let sx=null,swiped=false;
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(!b.disabled)act(b.dataset.a,b);return}
+document.addEventListener('click',e=>{const pp=$('#pop');if(pp&&!pp.hidden&&!e.target.closest('#pop,[data-a="theme"]'))togglePal(false);
+ const b=e.target.closest('[data-a]');if(b){if(!b.disabled)act(b.dataset.a,b);return}
  if(e.target.closest('#card')&&!swiped)flip();swiped=false});
 document.addEventListener('pointerdown',e=>{swiped=false;sx=e.target.closest('#card')&&!e.target.closest('[data-a]')?e.clientX:null});
 document.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;
@@ -584,7 +611,8 @@ document.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.s==='ans'){ui.ans=t.value;lsSet(UIK,ui);if(mode==='test'&&ts&&!ts.qs)return;runMode()}
  else if(t.id==='iS'||t.id==='iR'){dr.man=true;impPreview()}});
 document.addEventListener('input',e=>{const t=e.target;
- if(t.id==='q')drawGrid();
+ if(t.id==='bgc')setBg(t.value);
+ else if(t.id==='q')drawGrid();
  else if(t.id==='eT')dr.d.title=t.value;else if(t.id==='eD')dr.d.desc=t.value;
  else if(t.id==='iT')impPreview();
  else if(t.matches('#eR textarea')){dr.d.cards[+t.closest('.er').dataset.i][t.dataset.f]=t.value;grow(t);eCount()}
@@ -592,6 +620,7 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('submit',e=>{if(e.target.id!=='lnf')return;e.preventDefault();if(ln.ans)return;const v=$('#lni').value;if(!v.trim())return;
  ln.ans=true;const r=check(v,ln.answer);lnResult(r>0,r===2,v)});
 document.addEventListener('keydown',e=>{const t=e.target,tag=t.tagName;
+ if(e.key==='Escape'&&!$('#pop').hidden){togglePal(false);return}
  if(zOpen()){if(e.key==='Escape'){e.preventDefault();closeZoom()}else if(e.key==='+'||e.key==='='){zCenter(1.5)}else if(e.key==='-'){zCenter(1/1.5)}else if(e.key==='0'){Z.s=1;zApply()}return}
  if(view==='edit'){if(e.key==='Tab'&&!e.shiftKey&&t.dataset.f==='d'&&t.closest('.er')===$$('#eR .er').pop()){e.preventDefault();dr.d.cards.push(nc());rows(true)}return}
  if(view!=='deck'||e.metaKey||e.ctrlKey||e.altKey)return;
@@ -605,7 +634,7 @@ document.addEventListener('keydown',e=>{const t=e.target,tag=t.tagName;
   if(!ln.ans&&ln.kind==='mc'&&/^[1-4]$/.test(e.key)&&+e.key<=ln.opts.length&&!/INPUT|TEXTAREA|SELECT/.test(tag))lnPick(+e.key-1);
   else if(ln.ans&&e.key==='Enter'&&tag!=='BUTTON'){e.preventDefault();askNext()}}});
 let presetsDone=false;
-setStatus('local');if(cur())render();
+applyBg();setStatus('local');if(cur())render();
 fetch('presets.json').then(r=>r.ok?r.json():[]).then(p=>{presets=Array.isArray(p)?p:[]}).catch(()=>{}).finally(()=>{
  presetsDone=true;const had=view!=='lib'&&!!cur();addPresets();
  if(!had&&view!=='edit'){curId=decks.some(d=>d.id===ui.last)?ui.last:(decks.find(d=>d.id==='p-macro')||recent()[0]||{}).id;view=curId?'deck':'lib';render()}
