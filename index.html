@@ -350,7 +350,11 @@ const ui=Object.assign({ans:'d',track:true,shuf:false,front:'t',fStar:false,list
 const recent=()=>[...decks].sort((a,b)=>(b.u||0)-(a.u||0));
 let view='deck',mode=ui.mode||'cards',curId=decks.some(d=>d.id===ui.last)?ui.last:decks.length?recent()[0].id:null;
 let presets=[];
-function addPresets(){let ch=false;for(const p of presets){if((ui.hidden||[]).includes(p.id)||decks.some(d=>d.id===p.id))continue;decks.push(Object.assign(JSON.parse(JSON.stringify(p)),{preset:true,u:0}));ch=true}return ch}
+function addPresets(){let ch=false;for(const p of presets){if((ui.hidden||[]).includes(p.id)||decks.some(d=>d.id===p.id))continue;const x=Object.assign(JSON.parse(JSON.stringify(p)),{preset:true,u:0,pv:PV});x.cards.forEach(c=>delete c.was);decks.push(x);ch=true}return ch}
+const PV=2;
+function migratePresets(){let ch=false;if(!presets.length)return ch;for(const d of decks){const p=presets.find(x=>x.id===d.id);if(!p||d.preset||(d.pv|0)>=PV)continue;
+ for(const c of d.cards){const pc=p.cards.find(x=>x.id===c.id);if(!pc||!pc.was)continue;if(pc.was.t!=null&&c.t===pc.was.t)c.t=pc.t;if(pc.was.d!=null&&c.d===pc.was.d)c.d=pc.d}
+ d.pv=PV;save(d);ch=true}return ch}
 const cur=()=>decks.find(d=>d.id===curId);
 const main=$('#main');
 let tick=null,fc=null,ln=null,ts=null,mt=null,dr=null,tts=null;
@@ -382,7 +386,7 @@ function merge(docs,definitive){
  for(const l of decks){if(seen.has(l.id))continue;
   if(l.synced&&!l.preset&&definitive){changed=true;continue}
   out.push(l);if(definitive&&!l.synced&&!l.preset)save(l)}
- decks=out;persistLocal();if(!changed)return;
+ decks=out;if(definitive&&migratePresets())changed=true;persistLocal();if(!changed)return;
  if(view==='lib')return renderLib();
  if(view==='deck'){if(!cur()){if(!decks.length){view='lib';return render()}curId=recent()[0].id}
   if(cur()!==before)render()}}
@@ -402,7 +406,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);toast('С�
 /* ---------- answer checking ---------- */
 const norm=s=>String(s).toLowerCase().normalize('NFKC').replace(/[ʼ’‘`´]/g,"'").replace(/ё/g,'е').replace(/[.,!?;:"«»„“”()\[\]\-–—]/g,' ').replace(/\s+/g,' ').trim();
 function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]}
-function check(g,a){const x=norm(g);if(!x)return 0;const alts=[a,...String(a).split(/[,;\/]|\s+або\s+/)].map(norm).filter(Boolean);
+function check(g,a){const x=norm(g);if(!x)return 0;a=String(a);const alts=[a,a.replace(/\([^)]*\)/g,' '),...(a.match(/\(([^)]*)\)/g)||[]).map(v=>v.slice(1,-1)),...a.split(/[,;\/]|\s+або\s+/)].map(norm).filter(Boolean);
  if(alts.includes(x))return 1;return alts.some(y=>y.length>=5&&lev(x,y)<=(y.length>=12?2:1))?2:0}
 const Q=c=>ui.ans==='d'?c.t:c.d,A=c=>hasImg(c)?c.t:ui.ans==='d'?c.d:c.t;
 const anyText=d=>d.cards.some(c=>!hasImg(c));
@@ -801,7 +805,7 @@ document.addEventListener('keydown',e=>{const t=e.target,tag=t.tagName;
 let presetsDone=false;
 applyBg();setStatus('local');if(cur())render();checkShareLink();
 fetch('presets.json').then(r=>r.ok?r.json():[]).then(p=>{presets=Array.isArray(p)?p:[]}).catch(()=>{}).finally(()=>{
- presetsDone=true;const had=view!=='lib'&&!!cur();addPresets();
+ presetsDone=true;const had=view!=='lib'&&!!cur();addPresets();const mg=migratePresets();if(mg&&had&&view==='deck')render();
  if(!had&&view!=='edit'){curId=decks.some(d=>d.id===ui.last)?ui.last:(decks.find(d=>d.id==='p-macro')||recent()[0]||{}).id;view=curId?'deck':'lib';render()}
  else if(view==='lib')renderLib()});
 }
