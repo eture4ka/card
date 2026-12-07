@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Картки</title>
+<meta name="claude:search" content="Модуль карток для навчання у стилі Quizlet з наборами макро- і мікропрепаратів з патоморфології: на одному боці фото препарату, на іншому назва й опис. Можна створювати власні набори термінів і визначень та імпортувати списки. Є режими перегортання карток, заучування з варіантами й письмовими відповідями, тест і гра на підбір пар на час. Кобальтове тло з великою білою карткою в лінійку, що перевертається.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, focused study tool; calm and confident, no noise
+   IDEA: a stack of ruled index cards lying on a cobalt study mat
+   PICTURE: the big flip card itself — white paper, faint blue rules, red margin rule
+   COLOUR and TYPE: cobalt field, white paper, coral rule, yellow star; Unbounded titles + Onest text
+   LAYOUT: cobalt band with title, mode tabs and the card; white band with the term list below */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0f17);--ink:light-dark(#15172b,#eceefa);--mut:light-dark(#5b5f7a,#a3a7c2);--cob:light-dark(#2a3bd1,#1b2596);--paper:light-dark(#fff,#1b1d2c);--pin:light-dark(#15172b,#eceefa);--line:light-dark(#e1e4f0,#2c2f45);--soft:light-dark(#f3f4f9,#171927);--ruled:light-dark(#e2e8fb,#252945);--rule:#ff5a4e;--star:#ffc928;--ok:light-dark(#0e8a45,#3ddc84);--bad:light-dark(#d4372c,#ff7a70);--acc:light-dark(#2a3bd1,#9aa6ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Onest,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font-family:inherit}
+:focus-visible{outline:3px solid var(--star);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--cob);color:#fff}
+.hb{display:flex;align-items:center;gap:8px 12px;padding-block:8px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;font:700 19px/1 Unbounded,sans-serif;cursor:pointer;min-height:44px;padding:0}
+.nav{display:flex;gap:2px;margin-left:auto}
+.nav button{background:none;border:0;color:#fff;opacity:.85;font:500 15px Onest,sans-serif;padding:0 12px;border-radius:10px;cursor:pointer;min-height:44px}
+.nav button:hover{background:rgba(255,255,255,.12);opacity:1}
+.st{font-size:13px;color:rgba(255,255,255,.78);white-space:nowrap}
+.st::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#7cf0a9;margin-right:6px;vertical-align:1px}
+.st.w::before{background:var(--star)}
+@media(max-width:600px){.st{order:3;width:100%}.nav .nn{display:none}}
+</style>
+<header class="top"><div class="wrap hb">
+  <button class="brand" data-a="lib" aria-label="Картки — мої набори"><svg width="30" height="26" viewBox="0 0 30 26" aria-hidden="true"><rect x="7" y="1" width="22" height="16" rx="3" fill="#fff" opacity=".45" transform="rotate(6 18 9)"/><rect x="1" y="7" width="22" height="16" rx="3" fill="#fff"/><path d="M1 12h22" stroke="#ff5a4e" stroke-width="1.6"/><path d="M5 16.5h14M5 19.5h10" stroke="#2a3bd1" stroke-width="1.4" opacity=".5"/></svg><span>Картки</span></button>
+  <nav class="nav"><button data-a="lib">Мої набори</button><button data-a="new" class="nn">+ Новий набір</button></nav>
+  <span class="st" id="st">Зберігається в цьому браузері</span>
+</div></header>
+
+<style>
+.stage{background:var(--cob);color:#fff;padding-block:14px clamp(28px,4vw,48px)}
+.band2{padding-block:clamp(24px,4vw,44px)}
+h1{font:600 clamp(26px,4vw,40px)/1.08 Unbounded,sans-serif;margin:0;text-wrap:balance}
+h2{font:600 clamp(19px,2.4vw,23px)/1.2 Unbounded,sans-serif;margin:0;text-wrap:balance}
+.dhead{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.meta{margin:8px 0 0;color:rgba(255,255,255,.82);font-size:15px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--pin);font:600 15px Onest,sans-serif;cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--cob);color:#fff;border-color:transparent}
+.btn.gb{background:rgba(255,255,255,.14);color:#fff;border-color:transparent}.btn.gb:hover{background:rgba(255,255,255,.24)}
+.btn.wh{background:#fff;color:#1f2db0;border-color:transparent}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+.ic{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--mut);border-radius:12px;cursor:pointer;flex:none}
+.ic:hover{background:var(--soft)}.ic:disabled{opacity:.35;cursor:default}
+.ic svg{width:22px;height:22px}
+.star svg path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.star.on svg path{fill:var(--star);stroke:var(--star)}
+.spk{display:none}.tts .spk{display:grid}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:18px;padding:2px}
+.tab{flex:none;min-height:44px;padding:0 18px;border-radius:99px;border:0;background:rgba(255,255,255,.13);color:#fff;font:600 15px Onest,sans-serif;cursor:pointer}
+.tab:hover{background:rgba(255,255,255,.22)}
+.tab[aria-selected=true]{background:#fff;color:#1f2db0}
+@media(max-width:600px){.tab{padding:0 14px;font-size:14px}}
+.panel{background:var(--paper);color:var(--pin);border-radius:18px;padding:clamp(18px,3vw,32px);box-shadow:0 18px 40px -22px rgba(0,0,30,.6)}
+.mut{color:var(--mut);font-size:14px}
+.warn{color:var(--bad);font-weight:600;margin:10px 0 0;min-height:1px}
+.opts{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;color:rgba(255,255,255,.92);font-size:15px}
+.tg{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.tg input{width:20px;height:20px;accent-color:#fff;margin:0}
+.sel{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sel select{font-size:16px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--pin);min-height:44px}
+.hint{margin:0;font-size:13px;color:rgba(255,255,255,.7)}
+@media(hover:none){.hint{display:none}}
+/* flashcard */
+.fc{display:grid;gap:14px}
+.card3d{position:relative;height:clamp(250px,44vh,410px);perspective:1600px;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:18px}
+.stk{position:absolute;inset:9px -7px -9px 7px;border-radius:18px;background:rgba(255,255,255,.2);transform:rotate(1.3deg)}
+.inner{position:absolute;inset:0;transition:transform .5s cubic-bezier(.3,.7,.25,1);transform-style:preserve-3d}
+.card3d.on .inner{transform:rotateY(180deg)}
+.card3d.tall{height:clamp(360px,68vh,680px)}
+.face.pic,.face.long{background:linear-gradient(var(--rule),var(--rule)) 0 40px/100% 2px no-repeat,var(--paper);background-attachment:local}
+.face.pic{padding:52px 14px 14px;display:block}
+.face.pic img{width:100%;height:100%;object-fit:contain;display:block}
+.face.long{display:block;padding:54px clamp(18px,3vw,40px) 24px;text-align:left}
+.long-in h3{font:600 clamp(19px,2.4vw,25px)/1.25 Unbounded,sans-serif;margin:0 0 14px;text-wrap:balance}
+.fmt p{margin:0 0 8px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.fmt .note{font-style:italic;color:var(--mut)}
+.qimg{display:block;max-width:100%;max-height:min(360px,46vh);border-radius:12px;margin-top:6px}
+.qimg.sm{max-height:min(280px,40vh)}
+.more{margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
+.more summary{cursor:pointer;font-weight:600;color:var(--acc);min-height:44px;display:flex;align-items:center}
+.face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;border-radius:18px;display:grid;place-items:center;padding:60px clamp(18px,4vw,48px) 30px;overflow:auto;color:var(--pin);background:linear-gradient(var(--rule),var(--rule)) 0 48px/100% 2px no-repeat,repeating-linear-gradient(transparent 0 33px,var(--ruled) 33px 34px) 0 16px,var(--paper);box-shadow:0 22px 44px -20px rgba(0,0,30,.6)}
+.back{transform:rotateY(180deg)}
+.lab{position:absolute;top:14px;left:20px;font-size:13px;font-weight:600;color:var(--mut)}
+.txt,.qt{font:500 clamp(24px,4vw,38px)/1.28 Onest,sans-serif;text-align:center;overflow-wrap:anywhere;white-space:pre-wrap;max-width:34ch}
+.md{font-size:clamp(20px,3vw,28px)}.sm{font-size:clamp(17px,2.2vw,21px)}.xs{font-size:16px;text-align:left}
+.cic{position:absolute;top:4px;right:6px;display:flex;z-index:3}
+.card3d.inR{animation:inR .22s ease-out}.card3d.inL{animation:inL .22s ease-out}
+@keyframes inR{from{transform:translateX(28px);opacity:0}}@keyframes inL{from{transform:translateX(-28px);opacity:0}}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.rb{min-height:54px;background:rgba(255,255,255,.13);color:#fff;border-color:transparent}
+.rb:hover:not(:disabled){background:rgba(255,255,255,.24)}
+.rb b{min-width:28px;height:24px;padding:0 7px;border-radius:99px;display:grid;place-items:center;font-size:13px;color:#fff}
+.no b{background:var(--rule)}.yes b{background:#14a352}
+.rb svg{width:22px;height:22px}
+.cnt{display:flex;align-items:center;gap:4px;color:#fff;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cnt .ic{color:#fff}.cnt .ic:hover{background:rgba(255,255,255,.14)}
+@media(max-width:600px){.rb span{display:none}}
+.done{display:grid;gap:16px;justify-items:center;text-align:center}
+.done p{margin:0}
+.big{display:flex;gap:36px}.big b{display:block;font:700 46px/1 Unbounded,sans-serif}.big span{color:var(--mut);font-size:14px}
+.okc{color:var(--ok)}.noc{color:var(--bad)}
+.done .acts{justify-content:center}
+/* learn + test */
+.lt{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mut);white-space:nowrap}
+.mbar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--line);flex:1}
+.mbar i{display:block;height:100%}
+.k0{background:var(--line)}.k1{background:var(--star)}.k2{background:var(--ok)}
+.qp{position:relative;padding:26px 0 6px;min-height:150px;display:grid;align-content:center}
+.qp .lab{top:8px;left:0}.qp .spk{position:absolute;top:0;right:0}
+.qp .qt{text-align:left;max-width:none}
+.qk{font-size:14px;font-weight:600;color:var(--mut);margin:14px 0 10px}
+.mc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.mc{grid-template-columns:minmax(0,1fr)}}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;min-height:56px;padding:10px 16px;border:2px solid var(--line);border-radius:14px;background:var(--paper);color:var(--pin);font:500 16px/1.35 Onest,sans-serif;cursor:pointer;overflow-wrap:anywhere}
+.opt:hover:not(:disabled){border-color:var(--acc)}
+.opt:disabled{cursor:default}
+.opt[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--paper))}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,var(--paper))}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 11%,var(--paper))}
+kbd{font:600 12px Onest,sans-serif;border:1.5px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--mut)}
+.wr{display:flex;gap:8px;flex-wrap:wrap}
+.inp{flex:1 1 220px;font-size:16px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--pin);min-height:50px;width:100%}
+.inp:focus{border-color:var(--acc);outline:none}
+.lk{background:none;border:0;color:var(--acc);font:600 15px Onest,sans-serif;min-height:44px;padding:0;cursor:pointer}
+.fb{min-height:24px;margin-top:12px}
+.fb p{margin:0 0 12px}
+.okt{color:var(--ok);font-weight:600}.badt{color:var(--bad)}.badt b,.okt b{color:var(--pin)}
+.panel+.opts{margin-top:10px}
+.rlist{list-style:none;padding:0;margin:0;width:100%;max-width:560px;text-align:left}
+.rlist li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tq{list-style:none;padding:0;margin:18px 0;display:grid;gap:14px}
+.q{border:2px solid var(--line);border-radius:14px;padding:16px}
+.qok{border-color:var(--ok)}.qbad{border-color:var(--bad)}
+.qh{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);font-weight:600}
+.qp2{font:500 20px/1.35 Onest,sans-serif;margin:8px 0 12px;overflow-wrap:anywhere;white-space:pre-wrap}
+.tfs{margin:-4px 0 12px;padding:10px 14px;border-radius:10px;background:var(--soft);overflow-wrap:anywhere}
+.ch{display:flex;gap:10px;flex-wrap:wrap}.ch .opt{flex:1 1 140px;justify-content:center}
+.corr{margin:10px 0 0;font-size:15px}
+.score{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:10px}
+.score b{font:700 46px/1 Unbounded,sans-serif;color:var(--acc)}
+.fields{display:grid;gap:14px;margin:16px 0 20px}
+.fields .inp{max-width:120px;flex:none}
+.chk{display:flex;gap:4px 20px;flex-wrap:wrap}
+.chk .tg input{accent-color:var(--cob)}
+/* match */
+.mth{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font:700 24px Unbounded,sans-serif;font-variant-numeric:tabular-nums}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile2.im{padding:4px;background:#14161f}
+.tile2.im img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block;pointer-events:none}
+.tile2{height:clamp(96px,17vh,150px);overflow:auto;padding:10px;border-radius:14px;border:0;background:var(--paper);color:var(--pin);font:500 16px/1.3 Onest,sans-serif;cursor:pointer;overflow-wrap:anywhere;box-shadow:0 10px 22px -14px rgba(0,0,30,.7);transition:transform .15s,opacity .25s}
+.tile2.sm,.tile2.md{font-size:14px}.tile2.xs{font-size:13px;text-align:left}
+.tile2.sel{outline:3px solid var(--star);transform:translateY(-3px)}
+.tile2.bad{background:color-mix(in srgb,var(--bad) 25%,var(--paper))}
+.tile2.gone{opacity:0;transform:scale(.9);pointer-events:none}
+.rec{font-size:15px}
+/* term list */
+.lh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;padding:0 14px;border-radius:9px;font:600 14px Onest,sans-serif;color:var(--mut);min-height:40px;cursor:pointer;white-space:nowrap}
+.seg [aria-pressed=true]{background:var(--paper);color:var(--pin);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.legend{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:10px 0 14px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.terms{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.terms li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 84px 88px;gap:4px 20px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.terms .tt{font-weight:600;overflow-wrap:anywhere;display:flex;gap:12px;align-items:center}.terms .dd{overflow-wrap:anywhere;white-space:pre-wrap}
+.th{width:60px;height:60px;object-fit:cover;border-radius:8px;flex:none}
+.dd.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.dd.clamp.open{display:block}
+.dd.clamp:not(.open)::after{content:''}
+.eth{display:block;width:100%;max-width:180px;border-radius:8px;margin-bottom:6px}
+.cov{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;height:96px;margin:-20px -20px 10px;border-radius:16px 16px 0 0;overflow:hidden}
+.cov img{width:100%;height:100%;object-fit:cover;display:block}
+.pill{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap;justify-self:start}
+.p0{background:var(--soft);color:var(--mut)}.p1{background:color-mix(in srgb,var(--star) 28%,transparent);color:light-dark(#7a5800,#ffd966)}.p2{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.ib{display:flex}
+@media(max-width:600px){.terms li{grid-template-columns:minmax(0,1fr) auto}.ib{grid-column:2;grid-row:1/span 3;align-self:start}.terms .tt,.terms .dd,.terms .pill{grid-column:1}}
+/* library */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:20px}
+.deck{text-align:left;display:flex;flex-direction:column;gap:6px;padding:20px;min-height:160px;border:0;border-radius:16px;background:var(--paper);color:var(--pin);cursor:pointer;font:inherit;box-shadow:7px 7px 0 rgba(255,255,255,.2),0 16px 30px -18px rgba(0,0,30,.7);transition:transform .15s}
+.deck:hover{transform:translateY(-3px)}
+.dt{font:700 19px/1.25 Onest,sans-serif;overflow-wrap:anywhere}
+.dd2{color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.dm{margin-top:auto;font-size:14px;color:var(--mut)}
+.bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.newd{align-items:center;justify-content:center;background:rgba(255,255,255,.08);color:#fff;border:2px dashed rgba(255,255,255,.5);box-shadow:none;font-weight:600}
+.newd span{font-size:34px;line-height:1}
+.search{max-width:360px;margin-bottom:18px;border-color:transparent}
+/* editor */
+.ef{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px}
+@media(max-width:600px){.ef{grid-template-columns:minmax(0,1fr)}}
+.fl span{display:block;font-size:14px;font-weight:600;margin-bottom:6px;color:rgba(255,255,255,.85)}
+.fl .inp{border-color:transparent}
+.imp{border:1.5px solid var(--line);border-radius:14px;padding:0 16px;margin-bottom:16px}
+.imp summary{cursor:pointer;font-weight:600;min-height:52px;display:flex;align-items:center}
+.imp textarea{width:100%;font:15px/1.5 Onest,sans-serif;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--pin);resize:vertical}
+.irow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0 16px}
+.etools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.erows{list-style:none;padding:0;margin:16px 0;display:grid;gap:12px}
+.er{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px 16px;align-items:start;background:var(--soft);border-radius:14px;padding:12px 10px 12px 14px}
+.num{font-weight:700;color:var(--mut);padding-top:10px;text-align:right;font-variant-numeric:tabular-nums}
+.ec textarea{display:block;width:100%;resize:none;border:0;border-bottom:2px solid var(--line);background:transparent;color:var(--pin);font:16px/1.4 Onest,sans-serif;padding:10px 2px;overflow:hidden;min-height:44px}
+.ec textarea:focus{outline:none;border-color:var(--acc)}
+.ec small{display:block;font-size:12px;color:var(--mut);margin-top:4px}
+@media(max-width:600px){.er{grid-template-columns:minmax(0,1fr) 44px}.num{display:none}.ec{grid-column:1}.er .ic{grid-column:2;grid-row:1}}
+.addrow{width:100%;min-height:64px;border:2px dashed var(--line);border-radius:14px;background:none;color:var(--acc);font:600 16px Onest,sans-serif;cursor:pointer}
+.efoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px}
+.efoot .pri{margin-left:auto}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--pin);color:var(--paper);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:9;max-width:90vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<main id="main"><section class="stage"><div class="wrap"><h1>Картки</h1><p class="meta">Завантаження…</p></div></section></main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid6=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const LS='kartky.v1',UIK='kartky.ui';
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const plural=(n,w)=>{const a=n%10,b=n%100;return n+' '+(a===1&&b!==11?w[0]:a>=2&&a<=4&&(b<10||b>=20)?w[1]:w[2])};
+const CW=['картка','картки','карток'],ST=['Нове','Вивчаю','Вивчено'];
+const len=s=>{s=String(s);return s.length>160?'xs':s.length>70?'sm':s.length>26?'md':''};
+const I={
+ star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>',
+ spk:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a7.8 7.8 0 010 11"/></svg>',
+ l:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>',
+ r:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg>',
+ x:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+ ok:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ undo:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 010 10h-2"/></svg>'
+};
+const nc=(t='',d='')=>({id:'c'+uid6(),t,d,m:0,s:false});
+const safeImg=u=>typeof u==='string'&&(/^img\/[\w.-]+$/.test(u)||/^https:\/\//.test(u)||/^\/_blob\//.test(u))?u:'';
+const hasImg=c=>!!safeImg(c&&c.img);
+const imgTag=(c,cls)=>`<img class="${cls}" src="${esc(safeImg(c.img))}" alt="Фото препарату" loading="lazy" draggable="false">`;
+function fmt(s){return String(s||'').split('\n').map(l=>{l=l.trim();if(!l)return'';const note=l.startsWith('***');if(note)l=l.slice(3).trim();
+ return`<p${note?' class="note"':''}>${esc(l).replace(/^([А-ЯІЇЄҐA-Z][^:&<]{0,45}):/,'<b>$1:</b>')}</p>`}).join('')}
+
+let decks=lsGet(LS,[]);if(!Array.isArray(decks))decks=[];
+decks=decks.filter(d=>d&&d.id&&Array.isArray(d.cards));
+const ui=Object.assign({ans:'d',track:true,shuf:false,front:'t',fStar:false,listStar:false,hidden:[]},lsGet(UIK,{}));
+const recent=()=>[...decks].sort((a,b)=>(b.u||0)-(a.u||0));
+let view='deck',mode=ui.mode||'cards',curId=decks.some(d=>d.id===ui.last)?ui.last:decks.length?recent()[0].id:null;
+let presets=[];
+function addPresets(){let ch=false;for(const p of presets){if((ui.hidden||[]).includes(p.id)||decks.some(d=>d.id===p.id))continue;decks.push(Object.assign(JSON.parse(JSON.stringify(p)),{preset:true,u:0}));ch=true}return ch}
+const cur=()=>decks.find(d=>d.id===curId);
+const main=$('#main');
+let tick=null,fc=null,ln=null,ts=null,mt=null,dr=null,tts=null;
+function stopTick(){clearInterval(tick);tick=null;if(ln)clearTimeout(ln.timer)}
+function stats(d){const a=[0,0,0];d.cards.forEach(c=>a[Math.min(2,c.m|0)]++);const n=d.cards.length;return{n,a,pct:n?Math.round(a[2]/n*100):0}}
+const mbar=s=>`<div class="mbar" role="img" aria-label="Нові ${s.a[0]}, вивчаю ${s.a[1]}, вивчено ${s.a[2]}">${s.a.map((v,i)=>`<i class="k${i}" style="width:${s.n?v/s.n*100:0}%"></i>`).join('')}</div>`;
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1900)}
+
+/* ---------- storage ---------- */
+let col=null,status='local';const pend={},chain={};
+const MSG={local:'Зберігається в цьому браузері',loading:'Завантаження наборів…',slow:'Сховище поки недоступне — дані в цьому браузері',saving:'Зберігаю…',ok:'Збережено у вашому акаунті',quota:'Сховище заповнене — видаліть зайві набори'};
+function setStatus(s){status=s;const el=$('#st');el.textContent=MSG[s];el.classList.toggle('w',s!=='ok')}
+function clean(d){const r=JSON.parse(JSON.stringify(d));delete r.synced;delete r.demo;delete r.preset;return r}
+function persistLocal(){lsSet(LS,decks.filter(d=>!d.preset).map(clean))}
+function handleErr(e){const c=e&&e.code;if(c==='quota_exceeded'){setStatus('quota');toast(MSG.quota)}else if(c==='invalid_argument'||c==='revoked'||c==='not_granted'){col=null;setStatus('local')}}
+function save(d){d.u=Date.now();delete d.demo;delete d.preset;persistLocal();if(!col)return;
+ clearTimeout(pend[d.id]);setStatus('saving');
+ pend[d.id]=setTimeout(()=>{delete pend[d.id];const body=clean(d),ref=col&&col.doc(d.id);if(!ref)return;
+  chain[d.id]=(chain[d.id]||Promise.resolve()).then(()=>ref.set(body)).then(()=>{d.synced=true;if(!Object.keys(pend).length&&status==='saving')setStatus('ok')},handleErr)},700)}
+function removeDeck(id){decks=decks.filter(d=>d.id!==id);if(presets.some(p=>p.id===id)){ui.hidden=[...new Set([...(ui.hidden||[]),id])];lsSet(UIK,ui)}persistLocal();clearTimeout(pend[id]);delete pend[id];
+ if(col){const ref=col.doc(id);chain[id]=(chain[id]||Promise.resolve()).then(()=>ref.delete()).catch(handleErr)}}
+function merge(docs,definitive){
+ const before=cur(),seen=new Set(),out=[];let changed=false;
+ for(const x of docs){const r=JSON.parse(JSON.stringify(x.data()||{}));r.id=x.id;r.synced=true;seen.add(x.id);
+  r.title=String(r.title||'Без назви');r.cards=Array.isArray(r.cards)?r.cards.filter(c=>c&&c.id):[];
+  const l=decks.find(d=>d.id===x.id);
+  if(l&&(l.u||0)>=(r.u||0)){l.synced=true;out.push(l)}else{out.push(r);changed=true}}
+ for(const l of decks){if(seen.has(l.id))continue;
+  if(l.synced&&!l.preset&&definitive){changed=true;continue}
+  out.push(l);if(definitive&&!l.synced&&!l.preset)save(l)}
+ decks=out;persistLocal();if(!changed)return;
+ if(view==='lib')return renderLib();
+ if(view==='deck'){if(!cur()){if(!decks.length){view='lib';return render()}curId=recent()[0].id}
+  if(cur()!==before)render()}}
+(async()=>{try{const C=window.claude;if(!C||!C.use)return;
+ C.use('tts').then(t=>{if(t){tts=t;document.body.classList.add('tts')}}).catch(()=>{});
+ const [db,user]=await Promise.all([C.use('db'),C.use('user')]);
+ const id=user&&await user.id();if(!db||!id)return;
+ col=db.doc('data/users/'+id+'/profile').collection('decks');setStatus('loading');
+ let timer=setTimeout(()=>{if(status==='loading')setStatus('slow')},10000);
+ col.onSnapshot(s=>{const def=!s.metadata.fromCache;if(def){clearTimeout(timer);if(status==='loading'||status==='slow')setStatus('ok')}merge(s.docs,def)},
+  e=>{clearTimeout(timer);col=null;setStatus('local');handleErr(e)});
+}catch(e){}})();
+if('speechSynthesis' in window)document.body.classList.add('tts');
+async function say(t){if(!t)return;try{if(tts)await tts.speak(String(t).slice(0,1900));else if('speechSynthesis' in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t))}}catch(e){}}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Скопійовано')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?'Скопійовано':'Не вдалося скопіювати')}}
+
+/* ---------- answer checking ---------- */
+const norm=s=>String(s).toLowerCase().normalize('NFKC').replace(/[ʼ’‘`´]/g,"'").replace(/ё/g,'е').replace(/[.,!?;:"«»„“”()\[\]\-–—]/g,' ').replace(/\s+/g,' ').trim();
+function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]}
+function check(g,a){const x=norm(g);if(!x)return 0;const alts=[a,...String(a).split(/[,;\/]|\s+або\s+/)].map(norm).filter(Boolean);
+ if(alts.includes(x))return 1;return alts.some(y=>y.length>=5&&lev(x,y)<=(y.length>=12?2:1))?2:0}
+const Q=c=>ui.ans==='d'?c.t:c.d,A=c=>hasImg(c)?c.t:ui.ans==='d'?c.d:c.t;
+const anyText=d=>d.cards.some(c=>!hasImg(c));
+const qLab=c=>hasImg(c)?'Що на фото?':ui.ans==='d'?'Термін':'Визначення';
+const prompt=(c,cls)=>hasImg(c)?imgTag(c,cls):`<div class="${cls==='qimg'?'qt':'qp2t'} ${len(Q(c))}">${esc(Q(c))}</div>`;
+const moreHtml=c=>hasImg(c)&&c.d?`<details class="more"><summary>Опис препарату</summary><div class="fmt">${fmt(c.d)}</div></details>`:'';
+const others=(d,c)=>{const a=norm(A(c));return[...new Set(d.cards.filter(x=>x.id!==c.id).map(A))].filter(v=>v&&norm(v)!==a)};
+
+/* ---------- views ---------- */
+const MODES={cards:'Картки',learn:'Заучування',test:'Тест',match:'Підбір'};
+function render(){stopTick();
+ if(view==='edit')renderEdit();else if(view==='lib'||!cur()){if(!presetsDone&&!decks.length)return;view='lib';renderLib()}else renderDeck();
+ ui.last=curId;ui.mode=mode;lsSet(UIK,ui)}
+function renderLib(){const total=decks.reduce((n,d)=>n+d.cards.length,0);
+ main.innerHTML=`<section class="stage"><div class="wrap"><div class="dhead"><div><h1>Мої набори</h1><p class="meta">${plural(decks.length,['набір','набори','наборів'])} · ${plural(total,CW)}</p></div><div class="acts"><button class="btn wh" data-a="new">+ Новий набір</button></div></div>
+ ${decks.length>4?'<input id="q" class="inp search" type="search" placeholder="Пошук наборів" aria-label="Пошук наборів">':''}<div class="grid" id="grid"></div></div></section>`;drawGrid()}
+function drawGrid(){const q=norm($('#q')?.value||'');const ds=recent().filter(d=>!q||norm(d.title).includes(q));
+ $('#grid').innerHTML=ds.map(d=>{const s=stats(d),ims=d.cards.filter(hasImg).slice(0,3);return`<button class="deck" data-a="open" data-id="${esc(d.id)}">${ims.length?`<span class="cov">${ims.map(c=>imgTag(c,'')).join('')}</span>`:''}<span class="dt">${esc(d.title)}</span>${d.desc?`<span class="dd2">${esc(d.desc)}</span>`:''}<span class="dm">${plural(s.n,CW)} · вивчено ${s.pct}%</span><span class="bar"><i style="width:${s.pct}%"></i></span></button>`}).join('')+(q?'':`<button class="deck newd" data-a="new"><span>+</span>Створити набір</button>`)+(q&&!ds.length?'<p class="meta">Нічого не знайдено.</p>':'')+(!q&&ui.hidden&&ui.hidden.length?'<button class="btn gb" data-a="restore">Повернути стандартні набори</button>':'')}
+function renderDeck(){const d=cur(),s=stats(d);
+ main.innerHTML=`<section class="stage"><div class="wrap">
+ <div class="dhead"><div><h1>${esc(d.title)}</h1><p class="meta">${plural(s.n,CW)} · вивчено ${s.pct}%${d.desc?' · '+esc(d.desc):''}</p></div>
+ <div class="acts"><button class="btn gb" data-a="copy">Копіювати текстом</button><button class="btn gb" data-a="edit">Редагувати</button></div></div>
+ <div class="tabs" role="tablist" aria-label="Режим навчання">${Object.entries(MODES).map(([k,v])=>`<button class="tab" role="tab" data-a="mode" data-m="${k}" aria-selected="${k===mode}">${v}</button>`).join('')}</div>
+ <div id="pane"></div></div></section>
+ <section class="band2"><div class="wrap" id="list"></div></section>`;runMode();renderList()}
+function runMode(){stopTick();const d=cur(),p=$('#pane');if(!p)return;
+ $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.m===mode));
+ if(!d.cards.length){p.innerHTML=`<div class="panel done"><h2>У наборі ще немає карток</h2><button class="btn pri" data-a="edit">Додати картки</button></div>`;return}
+ ({cards:runCards,learn:runLearn,test:runTest,match:runMatch})[mode](d,p)}
+function renderList(){const d=cur(),el=$('#list');if(!el)return;const s=stats(d),ns=d.cards.filter(c=>c.s).length,only=ui.listStar&&ns>0;
+ const cs=only?d.cards.filter(c=>c.s):d.cards;
+ el.innerHTML=`<div class="lh"><h2>Терміни в наборі</h2><div class="seg"><button data-a="lstar" data-v="0" aria-pressed="${!only}">Усі ${s.n}</button><button data-a="lstar" data-v="1" aria-pressed="${only}">Із зірочкою ${ns}</button></div></div>
+ ${mbar(s)}<div class="legend"><span><b class="k0"></b>Нові ${s.a[0]}</span><span><b class="k1"></b>Вивчаю ${s.a[1]}</span><span><b class="k2"></b>Вивчено ${s.a[2]}</span></div>
+ <ul class="terms">${cs.map(c=>`<li><div class="tt">${hasImg(c)?imgTag(c,'th'):''}<span>${esc(c.t)}</span></div><div class="dd${c.d.length>180?' clamp" data-a="more" title="Натисніть, щоб розгорнути':''}">${esc(c.d)}</div><span class="pill p${Math.min(2,c.m|0)}">${ST[Math.min(2,c.m|0)]}</span><div class="ib"><button class="ic star${c.s?' on':''}" data-a="star" data-id="${esc(c.id)}" aria-label="Зірочка" aria-pressed="${!!c.s}">${I.star}</button><button class="ic spk" data-a="say" data-id="${esc(c.id)}" aria-label="Озвучити термін">${I.spk}</button></div></li>`).join('')}</ul>`}
+const tog=(k,l,on)=>`<label class="tg"><input type="checkbox" data-t="${k}" ${(on??ui[k])?'checked':''}><span>${l}</span></label>`;
+const ansSel=()=>!anyText(cur())?'':`<label class="sel">Відповідати <select data-s="ans"><option value="d"${ui.ans==='d'?' selected':''}>визначенням</option><option value="t"${ui.ans==='t'?' selected':''}>терміном</option></select></label>`;
+
+/* ---------- flashcards ---------- */
+function runCards(d){const st=d.cards.filter(c=>c.s),pool=ui.fStar&&st.length?st:d.cards;startCards((ui.shuf?shuffle(pool):pool).map(c=>c.id))}
+function startCards(ids){fc={ids,i:0,flip:false,know:0,learn:[],hist:[],end:false,dir:''};drawCards()}
+function drawCards(){const d=cur(),p=$('#pane');if(!p)return;
+ const c=!fc.end&&d.cards.find(x=>x.id===fc.ids[fc.i]);if(!c)return endCards(p);
+ const im=hasImg(c),S=im?[{h:imgTag(c,''),k:'pic',l:'Фото',a:'фото препарату'},{h:`<div class="long-in"><h3>${esc(c.t)}</h3><div class="fmt">${fmt(c.d)}</div></div>`,k:'long',l:'Назва й опис',a:c.t}]
+  :[{h:`<div class="txt ${len(c.t)}">${esc(c.t)}</div>`,k:'',l:'Термін',a:c.t},{h:`<div class="txt ${len(c.d)}">${esc(c.d)}</div>`,k:'',l:'Визначення',a:c.d}];
+ if(ui.front==='d')S.reverse();
+ p.innerHTML=`<div class="fc">
+ <div class="card3d ${fc.dir}${d.cards.some(hasImg)?' tall':''}" id="card" tabindex="0" role="button" aria-label="Картка: ${esc(S[0].a)}. Натисніть, щоб перевернути">
+  <div class="stk" aria-hidden="true"></div>
+  <div class="inner">${S.map((s,i)=>`<div class="face ${i?'back':'front'} ${s.k}"><span class="lab">${s.l}</span>${s.h}</div>`).join('')}</div>
+  <div class="cic"><button class="ic star${c.s?' on':''}" data-a="star" data-id="${esc(c.id)}" aria-label="Зірочка" aria-pressed="${!!c.s}">${I.star}</button><button class="ic spk" data-a="sayc" aria-label="Озвучити">${I.spk}</button></div>
+ </div>
+ <div class="ctl">${ui.track?`<button class="btn rb no" data-a="fc-no">${I.x}<span>Ще вчу</span><b>${fc.learn.length}</b></button>
+  <div class="cnt"><button class="ic" data-a="fc-undo" ${fc.hist.length?'':'disabled'} aria-label="Повернути попередню картку">${I.undo}</button><span>${fc.i+1} / ${fc.ids.length}</span></div>
+  <button class="btn rb yes" data-a="fc-yes"><b>${fc.know}</b><span>Знаю</span>${I.ok}</button>`
+ :`<button class="btn rb" data-a="fc-prev" ${fc.i?'':'disabled'} aria-label="Попередня">${I.l}</button><div class="cnt"><span>${fc.i+1} / ${fc.ids.length}</span></div><button class="btn rb" data-a="fc-next" aria-label="Наступна">${I.r}</button>`}</div>
+ <div class="opts">${tog('track','Відстежувати прогрес')}${tog('shuf','Перемішати')}${tog('front',im?'Спочатку опис':'Спочатку визначення',ui.front==='d')}${d.cards.some(x=>x.s)?tog('fStar','Лише із зірочкою'):''}</div>
+ <p class="hint">Пробіл — перевернути · ← → — ${ui.track?'«ще вчу» / «знаю»':'гортати'}${ui.track?' · або свайп по картці':''}</p></div>`;fc.dir='';
+ const nx=d.cards.find(x=>x.id===fc.ids[fc.i+1]);if(hasImg(nx))new Image().src=safeImg(nx.img)}
+function endCards(p){const t=ui.track,n=fc.learn.length;
+ p.innerHTML=`<div class="panel done"><h2>${t?(n?'Гарна робота! Ще трохи практики':'Чудово! Ви знаєте всі картки'):'Ви переглянули всі картки'}</h2>
+ ${t?`<div class="big"><div><b class="okc">${fc.know}</b><span>Знаю</span></div><div><b class="noc">${n}</b><span>Ще вчу</span></div></div>`:''}
+ <div class="acts">${n?`<button class="btn pri" data-a="fc-rep">Повторити ${plural(n,CW)}</button>`:''}<button class="btn${n?'':' pri'}" data-a="fc-restart">Почати спочатку</button><button class="btn" data-a="mode" data-m="learn">Перейти до заучування</button>${fc.hist.length?'<button class="btn" data-a="fc-undo">Назад</button>':''}</div></div>`}
+function flip(){if(!fc||fc.end)return;fc.flip=!fc.flip;$('#card')?.classList.toggle('on',fc.flip)}
+function fcMark(yes){const d=cur(),c=d.cards.find(x=>x.id===fc.ids[fc.i]);if(!c)return;
+ fc.hist.push({id:c.id,m:c.m|0,y:yes});c.m=yes?2:1;yes?fc.know++:fc.learn.push(c.id);save(d);fcGo(1);renderList()}
+function fcGo(k){const j=fc.i+k;if(j<0)return;fc.i=j;fc.flip=false;fc.dir=k>0?'inR':'inL';if(j>=fc.ids.length)fc.end=true;drawCards()}
+function fcUndo(){const h=fc.hist.pop();if(!h)return;const d=cur(),c=d.cards.find(x=>x.id===h.id);if(c)c.m=h.m;
+ h.y?fc.know--:fc.learn.pop();fc.i--;fc.end=false;fc.flip=false;fc.dir='inL';save(d);drawCards();renderList()}
+
+/* ---------- learn ---------- */
+const PRAISE=['Правильно!','Так тримати!','Чудово!','Саме так!','Відмінно!'];
+function runLearn(d){ln={q:[],round:[],tot:0,timer:null};newRound(d)}
+function newRound(d){const pool=shuffle(d.cards.filter(c=>(c.m|0)<2)).sort((a,b)=>(a.m|0)-(b.m|0)).slice(0,7);
+ ln.q=pool.map(c=>c.id);ln.round=ln.q.slice();ln.tot=pool.length;askNext()}
+function learnTop(d){const s=stats(d);return`<div class="lt">${mbar(s)}<span>${s.a[2]} / ${s.n} вивчено</span></div>`}
+function askNext(){clearTimeout(ln.timer);const d=cur(),p=$('#pane');if(!p)return;
+ if(!ln.tot)return learnAll(d,p);
+ if(!ln.q.length)return learnRound(d,p);
+ const qid=ln.q.shift(),c=d.cards.find(x=>x.id===qid);if(!c)return askNext();
+ const o=others(d,c);ln.c=c;ln.ans=false;ln.answer=A(c);ln.kind=(c.m|0)===0&&o.length?'mc':'w';
+ let body;
+ if(ln.kind==='mc'){ln.opts=shuffle([ln.answer,...shuffle(o).slice(0,3)]);
+  body=`<p class="qk">Виберіть правильну відповідь</p><div class="mc">${ln.opts.map((v,i)=>`<button class="opt" data-a="ln-pick" data-i="${i}"><kbd>${i+1}</kbd><span>${esc(v)}</span></button>`).join('')}</div>`}
+ else body=`<p class="qk">Напишіть ${hasImg(c)?'назву препарату':ui.ans==='d'?'визначення':'термін'}</p><form class="wr" id="lnf"><input class="inp" id="lni" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ваша відповідь" aria-label="Ваша відповідь"><button class="btn pri">Відповісти</button></form><button class="lk" data-a="ln-idk">Не знаю</button>`;
+ p.innerHTML=`<div class="panel">${learnTop(d)}<div class="qp"><span class="lab">${qLab(c)}</span>${hasImg(c)?'':`<button class="ic spk" data-a="sayq" aria-label="Озвучити">${I.spk}</button>`}${prompt(c,'qimg')}</div>${body}<div class="fb" id="fb" aria-live="polite"></div></div><div class="opts">${ansSel()}</div>`;
+ if(ln.kind==='w')$('#lni').focus({preventScroll:true})}
+function lnPick(i){if(ln.ans)return;ln.ans=true;const ok=ln.opts[i]===ln.answer;
+ $$('.opt').forEach((b,j)=>{b.disabled=true;if(ln.opts[j]===ln.answer)b.classList.add('ok');else if(j===i)b.classList.add('bad')});lnResult(ok,false,null)}
+function lnResult(ok,typo,given){const d=cur(),c=ln.c,fb=$('#fb');$('#lni')?.setAttribute('disabled','');
+ const im=hasImg(c),nb='<button class="btn pri" data-a="ln-next">Далі</button>';
+ if(ok){c.m=Math.min(2,(c.m|0)+1);save(d);
+  fb.innerHTML=(typo?`<p class="okt">Майже! Зараховано. Правильно пишеться: <b>${esc(ln.answer)}</b></p>`:`<p class="okt">${PRAISE[Math.random()*PRAISE.length|0]}${im?` <b>${esc(ln.answer)}</b>`:''}</p>`)+(typo||im?nb:'')+moreHtml(c);
+  if(!typo&&!im)ln.timer=setTimeout(askNext,900)}
+ else{ln.q.push(c.id);
+  fb.innerHTML=`<p class="badt">${given?`Ваша відповідь: <s>${esc(given)}</s><br>`:given===''?'':'Не зовсім. '}Правильно: <b>${esc(ln.answer)}</b></p><div class="acts">${nb}${given?'<button class="btn" data-a="ln-over">Я відповів(ла) правильно</button>':''}</div>${moreHtml(c)}`}
+ renderList()}
+function learnRound(d,p){const s=stats(d);if(s.a[2]===s.n)return learnAll(d,p);
+ p.innerHTML=`<div class="panel done"><h2>Раунд завершено</h2><p class="mut">Вивчено ${s.a[2]} з ${s.n}. Продовжуйте, доки всі картки не стануть «вивченими».</p>${mbar(s)}
+ <ul class="rlist">${ln.round.map(id=>d.cards.find(c=>c.id===id)).filter(Boolean).map(c=>`<li><span>${esc(c.t)}</span><span class="pill p${Math.min(2,c.m|0)}">${ST[Math.min(2,c.m|0)]}</span></li>`).join('')}</ul>
+ <div class="acts"><button class="btn pri" data-a="ln-cont">Продовжити</button></div></div>`}
+function learnAll(d,p){p.innerHTML=`<div class="panel done"><h2>Ви вивчили всі картки!</h2><p class="mut">Перевірте себе тестом або почніть заучування знову.</p><div class="acts"><button class="btn pri" data-a="mode" data-m="test">Пройти тест</button><button class="btn" data-a="ln-reset">Скинути прогрес і почати знову</button></div></div>`}
+
+/* ---------- test ---------- */
+const TL={tf:'Правда чи неправда',mc:'Варіанти відповіді',w:'Письмова відповідь'};
+function runTest(d,p){ts={n:Math.min(10,d.cards.length),types:ts?.types||{tf:true,mc:true,w:true},qs:null,graded:false,warn:false};
+ p.innerHTML=`<div class="panel"><h2>Налаштуйте тест</h2><div class="fields">
+ <label class="sel">Кількість питань <input class="inp" id="tsn" type="number" min="1" max="${d.cards.length}" value="${ts.n}"> <span class="mut">з ${d.cards.length}</span></label>
+ <div class="chk">${Object.entries(TL).map(([k,v])=>`<label class="tg"><input type="checkbox" data-tt="${k}" ${ts.types[k]?'checked':''}><span>${v}</span></label>`).join('')}</div>
+ <div>${ansSel()}</div></div><button class="btn pri" data-a="ts-go">Створити тест</button></div>`}
+function tsGo(){const d=cur();let n=Math.round(+$('#tsn').value)||10;n=Math.max(1,Math.min(d.cards.length,n));
+ $$('[data-tt]').forEach(x=>ts.types[x.dataset.tt]=x.checked);let T=Object.keys(TL).filter(k=>ts.types[k]);if(!T.length)T=Object.keys(TL);
+ const ord={tf:0,mc:1,w:2};
+ ts.qs=shuffle(d.cards).slice(0,n).map((c,i)=>{let k=T[i%T.length];const o=others(d,c);if(k!=='w'&&!o.length)k='w';
+  const q={k,p:hasImg(c)?'':Q(c),img:hasImg(c)?c.img:'',a:A(c),u:null};if(k==='mc')q.o=shuffle([q.a,...shuffle(o).slice(0,3)]);
+  if(k==='tf'){q.truth=Math.random()<.5;q.shown=q.truth?q.a:shuffle(o)[0]}return q}).sort((a,b)=>ord[a.k]-ord[b.k]);
+ ts.graded=false;ts.warn=false;drawTest()}
+function drawTest(){const p=$('#pane'),qs=ts.qs,g=ts.graded,ok=qs.filter(q=>q.ok).length,pct=Math.round(ok/qs.length*100);
+ const cls=(q,v,right)=>g?(right?' ok':q.u===v?' bad':''):'';
+ p.innerHTML=`<div class="panel"><h2>${g?'Результат тесту':'Тест · '+plural(qs.length,['питання','питання','питань'])}</h2>
+ ${g?`<div class="score"><b>${pct}%</b><span>${ok} правильних із ${qs.length}</span></div>`:''}
+ <ol class="tq">${qs.map((q,i)=>{let body='';
+  if(q.k==='tf')body=`<div class="tfs">${esc(q.shown)}</div><div class="ch">${[['1','Правда'],['0','Неправда']].map(([v,l])=>`<button class="opt${cls(q,v,v===(q.truth?'1':'0'))}" data-a="ts-ans" data-q="${i}" data-v="${v}" aria-pressed="${q.u===v}" ${g?'disabled':''}>${l}</button>`).join('')}</div>`;
+  else if(q.k==='mc')body=`<div class="mc">${q.o.map((o,j)=>`<button class="opt${cls(q,String(j),o===q.a)}" data-a="ts-ans" data-q="${i}" data-v="${j}" aria-pressed="${q.u===String(j)}" ${g?'disabled':''}><span>${esc(o)}</span></button>`).join('')}</div>`;
+  else body=`<input class="inp tin" data-q="${i}" value="${esc(q.u||'')}" placeholder="Ваша відповідь" aria-label="Відповідь на питання ${i+1}" autocomplete="off" ${g?'disabled':''}>`;
+  return`<li class="q${g?(q.ok?' qok':' qbad'):''}"><div class="qh"><span>${TL[q.k]}</span><span>${i+1} з ${qs.length}</span></div><div class="qp2">${q.img?imgTag(q,'qimg sm'):esc(q.p)}</div>${body}${g&&!q.ok?`<p class="corr">Правильно: <b>${q.k==='tf'?(q.truth?'Правда':'Неправда')+' — '+esc(q.a):esc(q.a)}</b></p>`:''}</li>`}).join('')}</ol>
+ <div class="acts">${g?'<button class="btn pri" data-a="ts-new">Новий тест</button>':`<button class="btn pri" data-a="ts-sub">${ts.warn?'Все одно перевірити':'Перевірити відповіді'}</button>`}</div>
+ ${ts.warn&&!g?`<p class="warn">Без відповіді: ${qs.filter(q=>!q.u).length}. Натисніть ще раз, щоб перевірити.</p>`:''}</div>`}
+function tsSub(){const qs=ts.qs;if(!ts.warn&&qs.some(q=>!q.u)){ts.warn=true;return drawTest()}
+ qs.forEach(q=>{q.ok=q.k==='tf'?q.u===(q.truth?'1':'0'):q.k==='mc'?q.u!=null&&q.o[+q.u]===q.a:!!q.u&&check(q.u,q.a)>0});
+ ts.graded=true;drawTest();$('#pane').scrollIntoView({behavior:'smooth',block:'start'})}
+
+/* ---------- match ---------- */
+function runMatch(d,p){p.innerHTML=`<div class="panel done"><h2>Підбір пар</h2><p>Знайдіть пари ${d.cards.some(hasImg)?'«фото — назва»':'«термін — визначення»'} якнайшвидше. Кожна помилка додає 1 секунду.</p>${d.best?`<p class="rec">Ваш рекорд: <b>${d.best.toFixed(1)} с</b></p>`:''}<button class="btn pri" data-a="mt-go">Почати гру</button></div>`}
+const mtT=()=>(performance.now()-mt.t0)/1000+mt.pen;
+function mtGo(){stopTick();const d=cur(),pick=shuffle(d.cards).slice(0,6);
+ mt={tiles:shuffle(pick.flatMap(c=>[{k:c.id,x:c.t},hasImg(c)?{k:c.id,img:c.img}:{k:c.id,x:c.d}])),sel:null,left:pick.length,pen:0,t0:performance.now(),lock:false};
+ $('#pane').innerHTML=`<div class="mt"><div class="mth"><span id="mtime">0.0 с</span><button class="btn gb" data-a="mt-go">Заново</button></div><div class="mgrid">${mt.tiles.map((t,i)=>t.img?`<button class="tile2 im" data-a="mt-t" data-i="${i}" aria-label="Фото">${imgTag(t,'')}</button>`:`<button class="tile2 ${len(t.x)}" data-a="mt-t" data-i="${i}">${esc(t.x)}</button>`).join('')}</div></div>`;
+ tick=setInterval(()=>{const e=$('#mtime');if(e)e.textContent=mtT().toFixed(1)+' с'},100)}
+function mtTap(b){const i=+b.dataset.i;if(mt.lock)return;
+ if(mt.sel===null){mt.sel=i;b.classList.add('sel');return}
+ if(mt.sel===i){mt.sel=null;b.classList.remove('sel');return}
+ const a=$(`.tile2[data-i="${mt.sel}"]`),s=mt.sel;mt.sel=null;a.classList.remove('sel');
+ if(mt.tiles[s].k===mt.tiles[i].k){a.classList.add('gone');b.classList.add('gone');a.disabled=b.disabled=true;if(--mt.left===0)mtEnd()}
+ else{mt.pen+=1;mt.lock=true;a.classList.add('bad');b.classList.add('bad');setTimeout(()=>{a.classList.remove('bad');b.classList.remove('bad');mt.lock=false},450)}}
+function mtEnd(){const t=mtT();stopTick();const d=cur(),rec=!d.best||t<d.best,prev=d.best;if(rec){d.best=+t.toFixed(2);save(d)}
+ setTimeout(()=>{const p=$('#pane');if(p&&mode==='match')p.innerHTML=`<div class="panel done"><h2>Готово за ${t.toFixed(1)} с</h2>${rec?`<p class="okt">${prev?'Новий рекорд!':'Перший рекорд встановлено!'}</p>`:`<p class="mut">Ваш рекорд: ${prev.toFixed(1)} с</p>`}${mt.pen?`<p class="mut">Штраф за помилки: +${mt.pen} с</p>`:''}<button class="btn pri" data-a="mt-go">Грати ще</button></div>`},300)}
+
+/* ---------- editor ---------- */
+function openEdit(isNew){const d=isNew?{id:'d'+uid6(),title:'',desc:'',u:0,cards:[nc(),nc(),nc()]}:JSON.parse(JSON.stringify(cur()));dr={d,isNew,arm:false,man:false};view='edit';render();if(isNew)$('#eT')?.focus()}
+const erow=(c,i)=>`<li class="er" data-i="${i}"><span class="num">${i+1}</span><label class="ec">${hasImg(c)?imgTag(c,'eth'):''}<textarea data-f="t" rows="1" placeholder="Термін">${esc(c.t)}</textarea><small>Термін</small></label><label class="ec"><textarea data-f="d" rows="1" placeholder="Визначення">${esc(c.d)}</textarea><small>Визначення</small></label><button class="ic" data-a="ed-del-row" aria-label="Видалити картку ${i+1}">${I.x}</button></li>`;
+function renderEdit(){const d=dr.d;
+ main.innerHTML=`<section class="stage"><div class="wrap"><div class="dhead"><h1>${dr.isNew?'Новий набір':'Редагування набору'}</h1><div class="acts"><button class="btn gb" data-a="ed-cancel">Скасувати</button><button class="btn wh" data-a="ed-save">Готово</button></div></div>
+ <div class="ef"><label class="fl"><span>Назва</span><input class="inp" id="eT" value="${esc(d.title)}" placeholder="Наприклад: Біологія — клітина" maxlength="120"></label><label class="fl"><span>Опис</span><input class="inp" id="eD" value="${esc(d.desc||'')}" placeholder="Необов'язково" maxlength="200"></label></div></div></section>
+ <section class="band2"><div class="wrap">
+ <details class="imp"${dr.isNew?' open':''}><summary>Імпорт зі списку (з Quizlet, Excel, Google Таблиць або тексту)</summary>
+  <textarea id="iT" rows="6" placeholder="apple&#9;яблуко&#10;pear&#9;груша&#10;або: cat - кіт"></textarea>
+  <div class="irow"><label class="sel">Між терміном і визначенням <select id="iS"><option value="tab">Табуляція</option><option value="dash">Тире</option><option value="comma">Кома</option><option value="colon">Двокрапка</option></select></label>
+  <label class="sel">Між картками <select id="iR"><option value="nl">Новий рядок</option><option value="semi">Крапка з комою</option></select></label>
+  <span class="mut" id="iP"></span><button class="btn pri" data-a="imp">Імпортувати</button></div></details>
+ <div class="etools"><span class="mut" id="eC"></span><button class="btn" data-a="ed-swap">Поміняти місцями терміни й визначення</button></div>
+ <ol class="erows" id="eR">${d.cards.map(erow).join('')}</ol>
+ <button class="addrow" data-a="ed-add">+ Додати картку</button><p class="warn" id="eErr" aria-live="polite"></p>
+ <div class="efoot">${dr.isNew?'':`<button class="btn danger" data-a="ed-del">${dr.arm?'Натисніть ще раз, щоб видалити':'Видалити набір'}</button>`}<button class="btn pri" data-a="ed-save">Готово</button></div></div></section>`;growAll();eCount()}
+function rows(focusLast){$('#eR').innerHTML=dr.d.cards.map(erow).join('');growAll();eCount();if(focusLast)$$('#eR textarea[data-f="t"]').pop()?.focus()}
+const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
+const growAll=()=>$$('#eR textarea').forEach(grow);
+const eCount=()=>{const n=dr.d.cards.filter(c=>c.t.trim()||c.d.trim()).length;$('#eC').textContent=plural(n,CW)};
+function parseImp(){const txt=$('#iT').value,S=$('#iS').value,R=$('#iR').value;
+ const re={tab:/\t/,comma:/\s*,\s*/,colon:/\s*:\s*/,dash:/\s+[-–—]\s+|\s*[–—]\s*/}[S];
+ return txt.split(R==='semi'?/;/:/\r?\n/).map(s=>s.trim()).filter(Boolean).map(r=>{const m=r.match(re);return m?[r.slice(0,m.index).trim(),r.slice(m.index+m[0].length).trim()]:[r,'']}).filter(([t,d])=>t||d)}
+function impPreview(){const v=$('#iT').value;if(!dr.man){$('#iS').value=v.includes('\t')?'tab':/\s[-–—]\s|[–—]/.test(v)?'dash':v.includes(':')?'colon':'tab'}
+ const it=parseImp();$('#iP').textContent=v.trim()?`Розпізнано: ${plural(it.length,CW)}`+(it.some(x=>!x[1])?' (деякі без визначення)':''):''}
+function edSave(){const d=dr.d;d.title=String(d.title||'').trim()||'Без назви';d.desc=String(d.desc||'').trim();
+ const cs=d.cards.map(c=>({...c,t:c.t.trim(),d:c.d.trim()})).filter(c=>c.t||c.d);
+ if(!cs.length){$('#eErr').textContent='Додайте хоча б одну картку з терміном або визначенням.';return}
+ d.cards=cs;const i=decks.findIndex(x=>x.id===d.id);if(i>=0)decks[i]=d;else decks.unshift(d);
+ curId=d.id;view='deck';if(dr.isNew)mode='cards';save(d);dr=null;render();toast('Набір збережено')}
+
+/* ---------- events ---------- */
+function act(a,b){const d=cur();
+ switch(a){
+ case'lib':view='lib';render();window.scrollTo(0,0);break;
+ case'new':openEdit(true);window.scrollTo(0,0);break;
+ case'open':curId=b.dataset.id;view='deck';render();window.scrollTo(0,0);break;
+ case'edit':openEdit(false);window.scrollTo(0,0);break;
+ case'copy':copyText(d.cards.map(c=>c.t+'\t'+c.d).join('\n'));break;
+ case'mode':mode=b.dataset.m;ui.mode=mode;lsSet(UIK,ui);if(view==='deck')runMode();break;
+ case'star':{const c=d.cards.find(x=>x.id===b.dataset.id);if(!c)break;c.s=!c.s;save(d);$$('[data-a="star"]').filter(x=>x.dataset.id===c.id).forEach(x=>{x.classList.toggle('on',c.s);x.setAttribute('aria-pressed',c.s)});renderList();break}
+ case'say':{const c=d.cards.find(x=>x.id===b.dataset.id);if(c)say(c.t);break}
+ case'sayc':{const c=d.cards.find(x=>x.id===fc.ids[fc.i]);if(c){const front=ui.front==='d'?c.d:c.t,back=ui.front==='d'?c.t:c.d;say(hasImg(c)?c.t:fc.flip?back:front)}break}
+ case'more':b.classList.toggle('open');break;
+ case'restore':ui.hidden=[];lsSet(UIK,ui);addPresets();renderLib();break;
+ case'sayq':if(ln?.c)say(Q(ln.c));break;
+ case'lstar':ui.listStar=b.dataset.v==='1';lsSet(UIK,ui);renderList();break;
+ case'fc-yes':fcMark(true);break;case'fc-no':fcMark(false);break;
+ case'fc-next':fcGo(1);break;case'fc-prev':fcGo(-1);break;case'fc-undo':fcUndo();break;
+ case'fc-rep':startCards(ui.shuf?shuffle(fc.learn):fc.learn.slice());break;
+ case'fc-restart':runCards(d);break;
+ case'ln-pick':lnPick(+b.dataset.i);break;
+ case'ln-next':if(ln&&ln.ans)askNext();break;
+ case'ln-idk':if(!ln.ans){ln.ans=true;lnResult(false,false,'')}break;
+ case'ln-over':{const k=ln.q.lastIndexOf(ln.c.id);if(k>=0)ln.q.splice(k,1);ln.c.m=Math.min(2,(ln.c.m|0)+1);save(d);renderList();askNext();break}
+ case'ln-cont':newRound(d);break;
+ case'ln-reset':d.cards.forEach(c=>c.m=0);save(d);renderList();runLearn(d);break;
+ case'ts-go':tsGo();break;case'ts-sub':tsSub();break;case'ts-new':runTest(d,$('#pane'));break;
+ case'ts-ans':{const q=ts.qs[+b.dataset.q];q.u=b.dataset.v;$$('[data-a="ts-ans"]').filter(x=>x.dataset.q===b.dataset.q).forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===q.u));break}
+ case'mt-go':mtGo();break;case'mt-t':mtTap(b);break;
+ case'ed-add':dr.d.cards.push(nc());rows(true);break;
+ case'ed-del-row':dr.d.cards.splice(+b.closest('.er').dataset.i,1);if(!dr.d.cards.length)dr.d.cards.push(nc());rows();break;
+ case'ed-swap':dr.d.cards.forEach(c=>{[c.t,c.d]=[c.d,c.t]});rows();break;
+ case'imp':{const it=parseImp();if(!it.length){$('#iP').textContent='Вставте список, щоб імпортувати';break}
+  dr.d.cards=dr.d.cards.filter(c=>c.t.trim()||c.d.trim()).concat(it.map(([t,x])=>nc(t,x)));$('#iT').value='';$('#iP').textContent='';$('.imp').open=false;rows();toast('Додано '+plural(it.length,CW));break}
+ case'ed-save':edSave();break;
+ case'ed-cancel':view=dr.isNew&&!cur()?'lib':'deck';dr=null;render();break;
+ case'ed-del':if(!dr.arm){dr.arm=true;b.textContent='Натисніть ще раз, щоб видалити';setTimeout(()=>{if(dr&&dr.arm){dr.arm=false;b.textContent='Видалити набір'}},4000)}
+  else{removeDeck(dr.d.id);dr=null;view='lib';render();toast('Набір видалено')}break;
+ }}
+let sx=null,swiped=false;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(!b.disabled)act(b.dataset.a,b);return}
+ if(e.target.closest('#card')&&!swiped)flip();swiped=false});
+document.addEventListener('pointerdown',e=>{swiped=false;sx=e.target.closest('#card')&&!e.target.closest('[data-a]')?e.clientX:null});
+document.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;
+ if(Math.abs(dx)>60&&fc&&!fc.end){swiped=true;act(dx>0?(ui.track?'fc-yes':'fc-prev'):(ui.track?'fc-no':'fc-next'))}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.t){const k=t.dataset.t;if(k==='front')ui.front=t.checked?'d':'t';else ui[k]=t.checked;lsSet(UIK,ui);runMode()}
+ else if(t.dataset.s==='ans'){ui.ans=t.value;lsSet(UIK,ui);if(mode==='test'&&ts&&!ts.qs)return;runMode()}
+ else if(t.id==='iS'||t.id==='iR'){dr.man=true;impPreview()}});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='q')drawGrid();
+ else if(t.id==='eT')dr.d.title=t.value;else if(t.id==='eD')dr.d.desc=t.value;
+ else if(t.id==='iT')impPreview();
+ else if(t.matches('#eR textarea')){dr.d.cards[+t.closest('.er').dataset.i][t.dataset.f]=t.value;grow(t);eCount()}
+ else if(t.classList.contains('tin')&&ts?.qs){ts.qs[+t.dataset.q].u=t.value.trim()?t.value:null}});
+document.addEventListener('submit',e=>{if(e.target.id!=='lnf')return;e.preventDefault();if(ln.ans)return;const v=$('#lni').value;if(!v.trim())return;
+ ln.ans=true;const r=check(v,ln.answer);lnResult(r>0,r===2,v)});
+document.addEventListener('keydown',e=>{const t=e.target,tag=t.tagName;
+ if(view==='edit'){if(e.key==='Tab'&&!e.shiftKey&&t.dataset.f==='d'&&t.closest('.er')===$$('#eR .er').pop()){e.preventDefault();dr.d.cards.push(nc());rows(true)}return}
+ if(view!=='deck'||e.metaKey||e.ctrlKey||e.altKey)return;
+ const typing=/INPUT|TEXTAREA|SELECT/.test(tag)||(tag==='BUTTON'&&t.id!=='card');
+ if(mode==='cards'&&fc&&!fc.end&&!typing){
+  if(e.key===' '||e.key==='ArrowUp'||e.key==='ArrowDown'||e.key==='Enter'){e.preventDefault();flip()}
+  else if(e.key==='ArrowRight'){e.preventDefault();act(ui.track?'fc-yes':'fc-next')}
+  else if(e.key==='ArrowLeft'){e.preventDefault();act(ui.track?'fc-no':'fc-prev')}}
+ if(mode==='learn'&&ln&&ln.c){
+  if(!ln.ans&&ln.kind==='mc'&&/^[1-4]$/.test(e.key)&&+e.key<=ln.opts.length&&!/INPUT|TEXTAREA|SELECT/.test(tag))lnPick(+e.key-1);
+  else if(ln.ans&&e.key==='Enter'&&tag!=='BUTTON'){e.preventDefault();askNext()}}});
+let presetsDone=false;
+setStatus('local');if(cur())render();
+fetch('presets.json').then(r=>r.ok?r.json():[]).then(p=>{presets=Array.isArray(p)?p:[]}).catch(()=>{}).finally(()=>{
+ presetsDone=true;const had=view!=='lib'&&!!cur();addPresets();
+ if(!had&&view!=='edit'){curId=decks.some(d=>d.id===ui.last)?ui.last:(decks.find(d=>d.id==='p-macro')||recent()[0]||{}).id;view=curId?'deck':'lib';render()}
+ else if(view==='lib')renderLib()});
+}
+</script>
+</body>
+</html>
