@@ -112,16 +112,16 @@ h2{font:600 clamp(19px,2.4vw,23px)/1.2 Unbounded,sans-serif;margin:0;text-wrap:b
 .card3d.on .inner{transform:rotateY(180deg)}
 .card3d.tall{height:clamp(360px,68vh,680px)}
 .face.pic,.face.long,.face.pict{background:linear-gradient(var(--rule),var(--rule)) 0 40px/100% 2px no-repeat,var(--paper);background-attachment:local}
-.face.pic{padding:44px 8px 8px;display:block;place-items:normal}
-.face.pic img{width:100%;height:100%;object-fit:contain;display:block}
+.face.pic{padding:44px 8px 8px;display:grid;grid-template:100%/100%;place-items:center}
+.face.pic img,.ptw img,.bph img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}
 .face.long{display:block;place-items:normal;padding:54px clamp(18px,3vw,40px) 24px;text-align:left}
 .face.pict{display:block;place-items:normal;padding:44px 8px 10px}
 .pt{display:flex;flex-direction:column;gap:8px;height:100%}
-.pt img{flex:1 1 0;min-height:0;width:100%;object-fit:contain;display:block}
+.ptw{flex:1 1 0;min-height:0;display:grid;grid-template:100%/100%;place-items:center}
 .ptc{font:600 calc(clamp(18px,2.4vw,25px)*var(--fz))/1.25 var(--ff);text-align:center;padding:4px 12px;overflow-wrap:anywhere;flex:none}
 .face.bothf{padding:52px 14px 14px;overflow:hidden}
 .both{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px;height:100%}
-.bph{min-height:0;height:100%}.bph img{width:100%;height:100%;object-fit:contain;display:block}
+.bph{min-height:0;height:100%;display:grid;grid-template:100%/100%;place-items:center}
 .both .long-in{overflow:auto;min-height:0;height:100%;padding-right:6px}
 @media(max-width:600px){.both{grid-template-columns:minmax(0,1fr);grid-template-rows:38% minmax(0,1fr);gap:10px}}
 .lay{margin:4px 0 10px}.lay-t{display:block;font-weight:600;margin-bottom:8px}
@@ -459,7 +459,7 @@ function drawCards(){const d=cur(),p=$('#pane');if(!p)return;
  const im=hasImg(c),S=im?[{h:imgTag(c,''),k:'pic',l:'Фото',a:'фото препарату'},{h:`<div class="long-in"><h3>${esc(c.t)}</h3><div class="fmt">${fmt(c.d)}</div></div>`,k:'long',l:'Назва й опис',a:c.t}]
   :[{h:`<div class="txt ${len(c.t)}">${esc(c.t)}</div>`,k:'',l:'Термін',a:c.t},{h:`<div class="txt ${len(c.d)}">${esc(c.d)}</div>`,k:'',l:'Визначення',a:c.d}];
  const lay=LAYV.includes(d.lay)?d.lay:'p|td';
- if(im&&lay==='pt|d'){S[0]={h:`<div class="pt">${imgTag(c,'')}<div class="ptc">${esc(c.t)}</div></div>`,k:'pict',l:'Фото й назва',a:c.t};S[1]={h:`<div class="long-in">${c.d?`<div class="fmt">${fmt(c.d)}</div>`:'<p class="mut">Опису немає</p>'}</div>`,k:'long',l:'Опис',a:c.d||c.t}}
+ if(im&&lay==='pt|d'){S[0]={h:`<div class="pt"><div class="ptw">${imgTag(c,'')}</div><div class="ptc">${esc(c.t)}</div></div>`,k:'pict',l:'Фото й назва',a:c.t};S[1]={h:`<div class="long-in">${c.d?`<div class="fmt">${fmt(c.d)}</div>`:'<p class="mut">Опису немає</p>'}</div>`,k:'long',l:'Опис',a:c.d||c.t}}
  if(im&&lay==='p|ptd')S[1]={h:`<div class="both"><div class="bph">${imgTag(c,'')}</div><div class="long-in"><h3>${esc(c.t)}</h3><div class="fmt">${fmt(c.d)}</div></div></div>`,k:'long bothf',l:'Фото, назва й опис',a:c.t};
  if(ui.front==='d')S.reverse();
  p.innerHTML=`<div class="fc">
@@ -608,6 +608,7 @@ function applyBg(){applyCols(ui,document.documentElement.style);
 function togglePal(open){const p=$('#pop'),b=$('[data-a="theme"]');open=open??p.hidden;
  if(open&&!p.innerHTML)p.innerHTML=Object.entries(PAL).map(([k,g])=>`<h3>${g.t}</h3><div class="sw">${g.sw.map(([n,c])=>`<button data-a="col" data-k="${k}" data-c="${c}" title="${n}" aria-label="${g.t}: ${n}" style="background:${c||(k==='ink'?'#fff':g.def)}">${!c&&k==='ink'?'<span class="auto">Авто</span>':''}</button>`).join('')}</div><label class="cust"><input type="color" id="cc-${k}" data-k="${k}" value="${okHex(ui[k])?ui[k]:g.def}"><span>Свій колір</span></label>`).join('')
   +`<h3>Шрифт</h3><div class="fonts">${FONTS.map(([f,n])=>`<button data-a="font" data-f="${f}" style="font-family:'${f}',Onest,sans-serif" aria-pressed="${(ui.font||'Onest')===f}"><b>Аа</b> ${n}</button>`).join('')}</div>`
+  +`<h3>Розмір фото на картці</h3><div class="fzs">${PSZ.map(([v,n])=>`<button data-a="psz" data-v="${v}" aria-pressed="${(ui.psz||'mid')===v}">${n}</button>`).join('')}</div><p class="mut" style="margin:6px 0 0">Чим менше фото, тим воно чіткіше. «На всю картку» розтягує фото до розміру оригіналу.</p>`
   +`<h3>Розмір тексту</h3><div class="fzs">${[['0.9','Менший'],['1','Звичайний'],['1.15','Більший'],['1.3','Великий']].map(([v,n])=>`<button data-a="fz" data-v="${v}" aria-pressed="${String(+(ui.fz||1))===v}">${n}</button>`).join('')}</div>`
   +`<div class="pv">Аа — так виглядатиме текст на картці</div><button class="btn" data-a="col-reset">Повернути як було</button>`;
  if(open)loadFont(FONTS.map(x=>x[0]));
@@ -687,6 +688,12 @@ document.addEventListener('dragover',e=>{const r=e.target.closest&&e.target.clos
 document.addEventListener('dragleave',e=>{const r=e.target.closest&&e.target.closest('.er');if(r&&!r.contains(e.relatedTarget))r.classList.remove('drop')});
 document.addEventListener('drop',e=>{const r=e.target.closest&&e.target.closest('.er');if(!r||view!=='edit')return;e.preventDefault();r.classList.remove('drop');const f=[...(e.dataTransfer.files||[])].find(x=>/^image\//.test(x.type));if(f)addPhoto(+r.dataset.i,f)});
 
+/* ---------- photo display size ---------- */
+const PSZ=[['full','На всю картку'],['mid','Середній'],['small','Малий']],PSF={full:1.25,mid:.8,small:.55};
+function fitImg(im){if(!im.naturalWidth||im.id==='zvi'||!im.matches('.face img,.qimg'))return;const hqf=/\/hq\//.test(im.getAttribute('src')||'')?1.25:1,f=PSF[ui.psz]||PSF.mid;
+ im.style.maxWidth=`min(100%,${Math.round(im.naturalWidth/hqf*f)}px)`;im.style.maxHeight=`min(100%,${Math.round(im.naturalHeight/hqf*f)}px)`}
+document.addEventListener('load',e=>{if(e.target&&e.target.tagName==='IMG')fitImg(e.target)},true);
+
 /* ---------- photo viewer ---------- */
 const Z={s:1,x:0,y:0,pts:new Map(),d0:0,s0:1};
 function openZoom(src,cap){if(!src)return;let v=$('#zv');
@@ -727,8 +734,9 @@ function act(a,b){const d=cur();
  case'theme':togglePal();break;
  case'col':setCol(b.dataset.k,b.dataset.c);break;
  case'font':ui.font=b.dataset.f;lsSet(UIK,ui);loadFont([ui.font]);applyBg();$$('#pop [data-a=font]').forEach(x=>x.setAttribute('aria-pressed',x===b));break;
+ case'psz':ui.psz=b.dataset.v;lsSet(UIK,ui);$$('.face img,.qimg').forEach(fitImg);$$('#pop [data-a=psz]').forEach(x=>x.setAttribute('aria-pressed',x===b));break;
  case'fz':ui.fz=+b.dataset.v;lsSet(UIK,ui);applyBg();$$('#pop [data-a=fz]').forEach(x=>x.setAttribute('aria-pressed',x===b));break;
- case'col-reset':ui.bg=ui.card=ui.ink=ui.font='';ui.fz=1;$$('#pop [data-a=font],#pop [data-a=fz]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='Onest'||x.dataset.v==='1'));lsSet(UIK,ui);applyBg();$$('#pop input[type=color]').forEach(x=>x.value=PAL[x.dataset.k].def);break;
+ case'col-reset':ui.bg=ui.card=ui.ink=ui.font='';ui.fz=1;ui.psz='mid';$$('.face img,.qimg').forEach(fitImg);$$('#pop [data-a=font],#pop [data-a=fz],#pop [data-a=psz]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f==='Onest'||x.dataset.v==='1'||x.dataset.v==='mid'));lsSet(UIK,ui);applyBg();$$('#pop input[type=color]').forEach(x=>x.value=PAL[x.dataset.k].def);break;
  case'zoomsrc':openZoom(b.dataset.src,b.dataset.cap);break;
  case'zoomc':{const c=d.cards.find(x=>x.id===fc.ids[fc.i]);if(c)openZoom(safeImg(c.img),fc.flip!==(ui.front==='d')?c.t:'');break}
  case'zv-in':zCenter(1.5);break;case'zv-out':zCenter(1/1.5);break;case'zv-fit':Z.s=1;zApply();break;case'zv-close':closeZoom();break;
