@@ -125,7 +125,7 @@ h2{font:600 clamp(19px,2.4vw,23px)/1.2 Unbounded,sans-serif;margin:0;text-wrap:b
 .both .long-in{overflow:auto;min-height:0;height:100%;padding-right:6px}
 @media(max-width:600px){.both{grid-template-columns:minmax(0,1fr);grid-template-rows:38% minmax(0,1fr);gap:10px}}
 .lay{margin:4px 0 10px}.lay-t{display:block;font-weight:600;margin-bottom:8px}
-.lays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media(max-width:600px){.lays{grid-template-columns:minmax(0,1fr)}}
 .lays button{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--pin);font:500 14px/1.3 var(--ff);text-align:left;cursor:pointer}
 .lays button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
@@ -414,12 +414,13 @@ const Q=c=>ui.ans==='d'?c.t:c.d,A=c=>hasImg(c)?c.t:ui.ans==='d'?c.d:c.t;
 const anyText=d=>d.cards.some(c=>!hasImg(c));
 const qLab=c=>hasImg(c)?(typeof cur()?.ql==='string'?cur().ql:'Що на фото?'):ui.ans==='d'?'Термін':'Визначення';
 const prompt=(c,cls)=>hasImg(c)?imgTag(c,cls,{z:1}):`<div class="${cls==='qimg'?'qt':'qp2t'} ${len(Q(c))}">${esc(Q(c))}</div>`;
-const moreHtml=c=>hasImg(c)&&c.d?`<details class="more"><summary>Опис препарату</summary><div class="fmt">${fmt(c.d)}</div></details>`:'';
+const titleOnly=()=>cur()?.lay==='p|t';
+const moreHtml=c=>hasImg(c)&&c.d&&!titleOnly()?`<details class="more"><summary>Опис препарату</summary><div class="fmt">${fmt(c.d)}</div></details>`:'';
 const others=(d,c)=>{const a=norm(A(c));return[...new Set(d.cards.filter(x=>x.id!==c.id).map(A))].filter(v=>v&&norm(v)!==a)};
 
 /* ---------- views ---------- */
-const LAYS=[['p|td','Фото → назва й опис'],['pt|d','Фото з назвою → опис'],['p|ptd','Фото → фото, назва й опис']],LAYV=LAYS.map(x=>x[0]);
-const MINI={'p|td':'<span class="mini"><i class="mp"></i></span><b>→</b><span class="mini"><i class="mt"></i><i class="md"></i><i class="md"></i></span>','pt|d':'<span class="mini"><i class="mp"></i><i class="mt"></i></span><b>→</b><span class="mini"><i class="md"></i><i class="md"></i><i class="md"></i></span>','p|ptd':'<span class="mini"><i class="mp"></i></span><b>→</b><span class="mini row"><i class="mp"></i><span><i class="mt"></i><i class="md"></i><i class="md"></i></span></span>'};
+const LAYS=[['p|t','Фото → тільки назва'],['p|td','Фото → назва й опис'],['pt|d','Фото з назвою → опис'],['p|ptd','Фото → фото, назва й опис']],LAYV=LAYS.map(x=>x[0]);
+const MINI={'p|t':'<span class="mini"><i class="mp"></i></span><b>→</b><span class="mini" style="justify-content:center"><i class="mt"></i></span>','p|td':'<span class="mini"><i class="mp"></i></span><b>→</b><span class="mini"><i class="mt"></i><i class="md"></i><i class="md"></i></span>','pt|d':'<span class="mini"><i class="mp"></i><i class="mt"></i></span><b>→</b><span class="mini"><i class="md"></i><i class="md"></i><i class="md"></i></span>','p|ptd':'<span class="mini"><i class="mp"></i></span><b>→</b><span class="mini row"><i class="mp"></i><span><i class="mt"></i><i class="md"></i><i class="md"></i></span></span>'};
 const MODES={cards:'Картки',learn:'Заучування',test:'Тест',match:'Підбір'};
 function render(){stopTick();
  if(view==='edit')renderEdit();else if(view==='lib'||!cur()){if(!presetsDone&&!decks.length)return;view='lib';renderLib()}else renderDeck();
@@ -447,7 +448,7 @@ function renderList(){const d=cur(),el=$('#list');if(!el)return;const s=stats(d)
  const cs=only?d.cards.filter(c=>c.s):d.cards;
  el.innerHTML=`<div class="lh"><h2>Терміни в наборі</h2><div class="seg"><button data-a="lstar" data-v="0" aria-pressed="${!only}">Усі ${s.n}</button><button data-a="lstar" data-v="1" aria-pressed="${only}">Із зірочкою ${ns}</button></div></div>
  ${mbar(s)}<div class="legend"><span><b class="k0"></b>Нові ${s.a[0]}</span><span><b class="k1"></b>Вивчаю ${s.a[1]}</span><span><b class="k2"></b>Вивчено ${s.a[2]}</span></div>
- <ul class="terms">${cs.map(c=>`<li><div class="tt">${hasImg(c)?imgTag(c,'th',{t:1,z:1,cap:c.t}):''}<span>${esc(c.t)}</span></div><div class="dd${c.d.length>180?' clamp" data-a="more" title="Натисніть, щоб розгорнути':''}">${esc(c.d)}</div><span class="pill p${Math.min(2,c.m|0)}">${ST[Math.min(2,c.m|0)]}</span><div class="ib"><button class="ic star${c.s?' on':''}" data-a="star" data-id="${esc(c.id)}" aria-label="Зірочка" aria-pressed="${!!c.s}">${I.star}</button><button class="ic spk" data-a="say" data-id="${esc(c.id)}" aria-label="Озвучити термін">${I.spk}</button></div></li>`).join('')}</ul>`}
+ <ul class="terms">${cs.map(c=>`<li><div class="tt">${hasImg(c)?imgTag(c,'th',{t:1,z:1,cap:c.t}):''}<span>${esc(c.t)}</span></div><div class="dd${c.d.length>180?' clamp" data-a="more" title="Натисніть, щоб розгорнути':''}">${titleOnly()&&hasImg(c)?'':esc(c.d)}</div><span class="pill p${Math.min(2,c.m|0)}">${ST[Math.min(2,c.m|0)]}</span><div class="ib"><button class="ic star${c.s?' on':''}" data-a="star" data-id="${esc(c.id)}" aria-label="Зірочка" aria-pressed="${!!c.s}">${I.star}</button><button class="ic spk" data-a="say" data-id="${esc(c.id)}" aria-label="Озвучити термін">${I.spk}</button></div></li>`).join('')}</ul>`}
 const tog=(k,l,on)=>`<label class="tg"><input type="checkbox" data-t="${k}" ${(on??ui[k])?'checked':''}><span>${l}</span></label>`;
 const ansSel=()=>!anyText(cur())?'':`<label class="sel">Відповідати <select data-s="ans"><option value="d"${ui.ans==='d'?' selected':''}>визначенням</option><option value="t"${ui.ans==='t'?' selected':''}>терміном</option></select></label>`;
 
@@ -460,6 +461,7 @@ function drawCards(){const d=cur(),p=$('#pane');if(!p)return;
   :[{h:`<div class="txt ${len(c.t)}">${esc(c.t)}</div>`,k:'',l:'Термін',a:c.t},{h:`<div class="txt ${len(c.d)}">${esc(c.d)}</div>`,k:'',l:'Визначення',a:c.d}];
  const lay=LAYV.includes(d.lay)?d.lay:'p|td';
  if(im&&lay==='pt|d'){S[0]={h:`<div class="pt"><div class="ptw">${imgTag(c,'')}</div><div class="ptc">${esc(c.t)}</div></div>`,k:'pict',l:'Фото й назва',a:c.t};S[1]={h:`<div class="long-in">${c.d?`<div class="fmt">${fmt(c.d)}</div>`:'<p class="mut">Опису немає</p>'}</div>`,k:'long',l:'Опис',a:c.d||c.t}}
+ if(im&&lay==='p|t')S[1]={h:`<div class="txt ${len(c.t)}">${esc(c.t)}</div>`,k:'',l:'Назва',a:c.t};
  if(im&&lay==='p|ptd')S[1]={h:`<div class="both"><div class="bph">${imgTag(c,'')}</div><div class="long-in"><h3>${esc(c.t)}</h3><div class="fmt">${fmt(c.d)}</div></div></div>`,k:'long bothf',l:'Фото, назва й опис',a:c.t};
  if(ui.front==='d')S.reverse();
  p.innerHTML=`<div class="fc">
@@ -472,7 +474,7 @@ function drawCards(){const d=cur(),p=$('#pane');if(!p)return;
   <div class="cnt"><button class="ic" data-a="fc-undo" ${fc.hist.length?'':'disabled'} aria-label="Повернути попередню картку">${I.undo}</button><span>${fc.i+1} / ${fc.ids.length}</span></div>
   <button class="btn rb yes" data-a="fc-yes"><b>${fc.know}</b><span>Знаю</span>${I.ok}</button>`
  :`<button class="btn rb" data-a="fc-prev" ${fc.i?'':'disabled'} aria-label="Попередня">${I.l}</button><div class="cnt"><span>${fc.i+1} / ${fc.ids.length}</span></div><button class="btn rb" data-a="fc-next" aria-label="Наступна">${I.r}</button>`}</div>
- <div class="opts">${tog('track','Відстежувати прогрес')}${tog('shuf','Перемішати')}${im?`<label class="sel">Вигляд <select data-s="lay">${LAYS.map(([v,n])=>`<option value="${v}"${v===lay?' selected':''}>${n}</option>`).join('')}</select></label>`:''}${tog('front',im?'Спочатку опис':'Спочатку визначення',ui.front==='d')}${d.cards.some(x=>x.s)?tog('fStar','Лише із зірочкою'):''}</div>
+ <div class="opts">${tog('track','Відстежувати прогрес')}${tog('shuf','Перемішати')}${im?`<label class="sel">Вигляд <select data-s="lay">${LAYS.map(([v,n])=>`<option value="${v}"${v===lay?' selected':''}>${n}</option>`).join('')}</select></label>`:''}${tog('front',im?(lay==='p|t'?'Спочатку назва':'Спочатку опис'):'Спочатку визначення',ui.front==='d')}${d.cards.some(x=>x.s)?tog('fStar','Лише із зірочкою'):''}</div>
  <p class="hint">Пробіл — перевернути · ← → — ${ui.track?'«ще вчу» / «знаю»':'гортати'}${ui.track?' · або свайп по картці':''}${im?' · Z — збільшити фото':''}</p></div>`;fc.dir='';
  const nx=d.cards.find(x=>x.id===fc.ids[fc.i+1]);if(hasImg(nx))new Image().src=hq(safeImg(nx.img))}
 function endCards(p){const t=ui.track,n=fc.learn.length;
@@ -787,7 +789,7 @@ document.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-
  if(Math.abs(dx)>60&&fc&&!fc.end){swiped=true;act(dx>0?(ui.track?'fc-yes':'fc-prev'):(ui.track?'fc-no':'fc-next'))}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.t){const k=t.dataset.t;if(k==='front')ui.front=t.checked?'d':'t';else ui[k]=t.checked;lsSet(UIK,ui);runMode()}
- else if(t.dataset.s==='lay'){const d=cur();if(d){d.lay=t.value;save(d);fc.flip=false;drawCards()}}
+ else if(t.dataset.s==='lay'){const d=cur();if(d){d.lay=t.value;save(d);fc.flip=false;drawCards();renderList()}}
  else if(t.dataset.s==='ans'){ui.ans=t.value;lsSet(UIK,ui);if(mode==='test'&&ts&&!ts.qs)return;runMode()}
  else if(t.id==='iS'||t.id==='iR'){dr.man=true;impPreview()}});
 document.addEventListener('input',e=>{const t=e.target;
