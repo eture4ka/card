@@ -135,6 +135,11 @@ h2{font:600 clamp(19px,2.4vw,23px)/1.2 Unbounded,sans-serif;margin:0;text-wrap:b
 .mini i{display:block;border-radius:2px}
 .mini .mp{flex:1;min-height:8px;min-width:12px;background:linear-gradient(135deg,#e05a8a,#b05ac8)}
 .mini .mt{height:4px;background:var(--pin)}.mini .md{height:3px;background:var(--line)}
+.qtext{font-size:calc(17px*var(--fz));line-height:1.5;margin:0 0 12px;overflow-wrap:anywhere}
+.ol{list-style:upper-latin;margin:0;padding-left:1.7em;display:grid;gap:6px;font-size:calc(16px*var(--fz))}
+.ol li{padding-left:4px;overflow-wrap:anywhere}.ol li::marker{font-weight:700;color:var(--mut)}
+.ol li.ok{color:var(--ok);font-weight:700}.ol li.ok::marker{color:var(--ok)}
+.knote{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--star) 22%,transparent);font-size:14px;line-height:1.45}
 .long-in h3{font:600 clamp(19px,2.4vw,25px)/1.25 Unbounded,sans-serif;margin:0 0 14px;text-wrap:balance}
 .fmt p{margin:0 0 8px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
 .fmt .note{font-style:italic;color:var(--mut)}
@@ -410,13 +415,15 @@ const norm=s=>String(s).toLowerCase().normalize('NFKC').replace(/[ʼ’‘`´]/g
 function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]}
 function check(g,a){const x=norm(g);if(!x)return 0;a=String(a);const alts=[a,a.replace(/\([^)]*\)/g,' '),...(a.match(/\(([^)]*)\)/g)||[]).map(v=>v.slice(1,-1)),...a.split(/[,;\/]|\s+або\s+/)].map(norm).filter(Boolean);
  if(alts.includes(x))return 1;return alts.some(y=>y.length>=5&&lev(x,y)<=(y.length>=12?2:1))?2:0}
-const Q=c=>ui.ans==='d'?c.t:c.d,A=c=>hasImg(c)?c.t:ui.ans==='d'?c.d:c.t;
+const isO=c=>!!c&&Array.isArray(c.o)&&c.o.length>0;
+const Q=c=>isO(c)||ui.ans==='d'?c.t:c.d,A=c=>isO(c)?c.d:hasImg(c)?c.t:ui.ans==='d'?c.d:c.t;
+const noteHtml=c=>c&&typeof c.n==='string'&&c.n?`<p class="knote">${esc(c.n)}</p>`:'';
 const anyText=d=>d.cards.some(c=>!hasImg(c));
-const qLab=c=>hasImg(c)?(typeof cur()?.ql==='string'?cur().ql:'Що на фото?'):ui.ans==='d'?'Термін':'Визначення';
+const qLab=c=>isO(c)?(typeof c.g==='string'&&c.g?c.g:'Питання'):hasImg(c)?(typeof cur()?.ql==='string'?cur().ql:'Що на фото?'):ui.ans==='d'?'Термін':'Визначення';
 const prompt=(c,cls)=>hasImg(c)?imgTag(c,cls,{z:1}):`<div class="${cls==='qimg'?'qt':'qp2t'} ${len(Q(c))}">${esc(Q(c))}</div>`;
 const titleOnly=()=>cur()?.lay==='p|t';
-const moreHtml=c=>hasImg(c)&&c.d&&!titleOnly()?`<details class="more"><summary>Опис препарату</summary><div class="fmt">${fmt(c.d)}</div></details>`:'';
-const others=(d,c)=>{const a=norm(A(c));return[...new Set(d.cards.filter(x=>x.id!==c.id).map(A))].filter(v=>v&&norm(v)!==a)};
+const moreHtml=c=>noteHtml(c)+(hasImg(c)&&c.d&&!titleOnly()?`<details class="more"><summary>Опис препарату</summary><div class="fmt">${fmt(c.d)}</div></details>`:'');
+const others=(d,c)=>{const a=norm(A(c));if(isO(c))return[...new Set(c.o.map(String))].filter(v=>v&&norm(v)!==a);return[...new Set(d.cards.filter(x=>x.id!==c.id).map(A))].filter(v=>v&&norm(v)!==a)};
 
 /* ---------- views ---------- */
 const LAYS=[['p|t','Фото → тільки назва'],['p|td','Фото → назва й опис'],['pt|d','Фото з назвою → опис'],['p|ptd','Фото → фото, назва й опис']],LAYV=LAYS.map(x=>x[0]);
@@ -463,9 +470,11 @@ function drawCards(){const d=cur(),p=$('#pane');if(!p)return;
  if(im&&lay==='pt|d'){S[0]={h:`<div class="pt"><div class="ptw">${imgTag(c,'')}</div><div class="ptc">${esc(c.t)}</div></div>`,k:'pict',l:'Фото й назва',a:c.t};S[1]={h:`<div class="long-in">${c.d?`<div class="fmt">${fmt(c.d)}</div>`:'<p class="mut">Опису немає</p>'}</div>`,k:'long',l:'Опис',a:c.d||c.t}}
  if(im&&lay==='p|t')S[1]={h:`<div class="txt ${len(c.t)}">${esc(c.t)}</div>`,k:'',l:'Назва',a:c.t};
  if(im&&lay==='p|ptd')S[1]={h:`<div class="both"><div class="bph">${imgTag(c,'')}</div><div class="long-in"><h3>${esc(c.t)}</h3><div class="fmt">${fmt(c.d)}</div></div></div>`,k:'long bothf',l:'Фото, назва й опис',a:c.t};
- if(ui.front==='d')S.reverse();
+ if(isO(c)){const ord=shuffle([c.d,...c.o]),lst=w=>`<ol class="ol">${ord.map(x=>`<li${w&&x===c.d?' class="ok"':''}>${esc(x)}</li>`).join('')}</ol>`,lb=typeof c.g==='string'&&c.g?c.g:'Питання';
+  S.splice(0,S.length,{h:`<div class="long-in"><p class="qtext">${esc(c.t)}</p>${lst(false)}</div>`,k:'long',l:lb,a:c.t},{h:`<div class="long-in"><p class="qtext">${esc(c.t)}</p>${lst(true)}${noteHtml(c)}</div>`,k:'long',l:'Відповідь',a:c.d})}
+ else if(ui.front==='d')S.reverse();
  p.innerHTML=`<div class="fc">
- <div class="card3d ${fc.dir}${d.cards.some(hasImg)?' tall':''}" id="card" tabindex="0" role="button" aria-label="Картка: ${esc(S[0].a)}. Натисніть, щоб перевернути">
+ <div class="card3d ${fc.dir}${d.cards.some(x=>hasImg(x)||isO(x))?' tall':''}" id="card" tabindex="0" role="button" aria-label="Картка: ${esc(S[0].a)}. Натисніть, щоб перевернути">
   <div class="stk" aria-hidden="true"></div>
   <div class="inner">${S.map((s,i)=>`<div class="face ${i?'back':'front'} ${s.k}"><span class="lab">${esc(s.l)}</span>${s.h}</div>`).join('')}</div>
   <div class="cic">${im?`<button class="ic" data-a="zoomc" aria-label="Збільшити фото">${I.zoom}</button>`:''}<button class="ic star${c.s?' on':''}" data-a="star" data-id="${esc(c.id)}" aria-label="Зірочка" aria-pressed="${!!c.s}">${I.star}</button><button class="ic spk" data-a="sayc" aria-label="Озвучити">${I.spk}</button></div>
@@ -474,7 +483,7 @@ function drawCards(){const d=cur(),p=$('#pane');if(!p)return;
   <div class="cnt"><button class="ic" data-a="fc-undo" ${fc.hist.length?'':'disabled'} aria-label="Повернути попередню картку">${I.undo}</button><span>${fc.i+1} / ${fc.ids.length}</span></div>
   <button class="btn rb yes" data-a="fc-yes"><b>${fc.know}</b><span>Знаю</span>${I.ok}</button>`
  :`<button class="btn rb" data-a="fc-prev" ${fc.i?'':'disabled'} aria-label="Попередня">${I.l}</button><div class="cnt"><span>${fc.i+1} / ${fc.ids.length}</span></div><button class="btn rb" data-a="fc-next" aria-label="Наступна">${I.r}</button>`}</div>
- <div class="opts">${tog('track','Відстежувати прогрес')}${tog('shuf','Перемішати')}${im?`<label class="sel">Вигляд <select data-s="lay">${LAYS.map(([v,n])=>`<option value="${v}"${v===lay?' selected':''}>${n}</option>`).join('')}</select></label>`:''}${tog('front',im?(lay==='p|t'?'Спочатку назва':'Спочатку опис'):'Спочатку визначення',ui.front==='d')}${d.cards.some(x=>x.s)?tog('fStar','Лише із зірочкою'):''}</div>
+ <div class="opts">${tog('track','Відстежувати прогрес')}${tog('shuf','Перемішати')}${im?`<label class="sel">Вигляд <select data-s="lay">${LAYS.map(([v,n])=>`<option value="${v}"${v===lay?' selected':''}>${n}</option>`).join('')}</select></label>`:''}${isO(c)?'':tog('front',im?(lay==='p|t'?'Спочатку назва':'Спочатку опис'):'Спочатку визначення',ui.front==='d')}${d.cards.some(x=>x.s)?tog('fStar','Лише із зірочкою'):''}</div>
  <p class="hint">Пробіл — перевернути · ← → — ${ui.track?'«ще вчу» / «знаю»':'гортати'}${ui.track?' · або свайп по картці':''}${im?' · Z — збільшити фото':''}</p></div>`;fc.dir='';
  const nx=d.cards.find(x=>x.id===fc.ids[fc.i+1]);if(hasImg(nx))new Image().src=hq(safeImg(nx.img))}
 function endCards(p){const t=ui.track,n=fc.learn.length;
@@ -498,9 +507,9 @@ function askNext(){clearTimeout(ln.timer);const d=cur(),p=$('#pane');if(!p)retur
  if(!ln.tot)return learnAll(d,p);
  if(!ln.q.length)return learnRound(d,p);
  const qid=ln.q.shift(),c=d.cards.find(x=>x.id===qid);if(!c)return askNext();
- const o=others(d,c);ln.c=c;ln.ans=false;ln.answer=A(c);ln.kind=(c.m|0)===0&&o.length?'mc':'w';
+ const o=others(d,c);ln.c=c;ln.ans=false;ln.answer=A(c);ln.kind=isO(c)||((c.m|0)===0&&o.length)?'mc':'w';
  let body;
- if(ln.kind==='mc'){ln.opts=shuffle([ln.answer,...shuffle(o).slice(0,3)]);
+ if(ln.kind==='mc'){ln.opts=shuffle([ln.answer,...shuffle(o).slice(0,isO(c)?9:3)]);
   body=`<p class="qk">Виберіть правильну відповідь</p><div class="mc">${ln.opts.map((v,i)=>`<button class="opt" data-a="ln-pick" data-i="${i}"><kbd>${i+1}</kbd><span>${esc(v)}</span></button>`).join('')}</div>`}
  else body=`<p class="qk">Напишіть ${hasImg(c)?'назву препарату':ui.ans==='d'?'визначення':'термін'}</p><form class="wr" id="lnf"><input class="inp" id="lni" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ваша відповідь" aria-label="Ваша відповідь"><button class="btn pri">Відповісти</button></form><button class="lk" data-a="ln-idk">Не знаю</button>`;
  p.innerHTML=`<div class="panel">${learnTop(d)}<div class="qp"><span class="lab">${esc(qLab(c))}</span>${hasImg(c)?'':`<button class="ic spk" data-a="sayq" aria-label="Озвучити">${I.spk}</button>`}${prompt(c,'qimg')}</div>${body}<div class="fb" id="fb" aria-live="polite"></div></div><div class="opts">${ansSel()}</div>`;
@@ -531,8 +540,8 @@ function runTest(d,p){ts={n:Math.min(10,d.cards.length),types:ts?.types||{tf:tru
 function tsGo(){const d=cur();let n=Math.round(+$('#tsn').value)||10;n=Math.max(1,Math.min(d.cards.length,n));
  $$('[data-tt]').forEach(x=>ts.types[x.dataset.tt]=x.checked);let T=Object.keys(TL).filter(k=>ts.types[k]);if(!T.length)T=Object.keys(TL);
  const ord={tf:0,mc:1,w:2};
- ts.qs=shuffle(d.cards).slice(0,n).map((c,i)=>{let k=T[i%T.length];const o=others(d,c);if(k!=='w'&&!o.length)k='w';
-  const q={k,p:hasImg(c)?'':Q(c),img:hasImg(c)?c.img:'',a:A(c),u:null};if(k==='mc')q.o=shuffle([q.a,...shuffle(o).slice(0,3)]);
+ ts.qs=shuffle(d.cards).slice(0,n).map((c,i)=>{let k=T[i%T.length];const o=others(d,c);if(isO(c)&&k==='w')k='mc';if(k!=='w'&&!o.length)k='w';
+  const q={k,p:hasImg(c)?'':Q(c),img:hasImg(c)?c.img:'',a:A(c),u:null};q.n=typeof c.n==='string'?c.n:'';if(k==='mc')q.o=shuffle([q.a,...shuffle(o).slice(0,isO(c)?9:3)]);
   if(k==='tf'){q.truth=Math.random()<.5;q.shown=q.truth?q.a:shuffle(o)[0]}return q}).sort((a,b)=>ord[a.k]-ord[b.k]);
  ts.graded=false;ts.warn=false;drawTest()}
 function drawTest(){const p=$('#pane'),qs=ts.qs,g=ts.graded,ok=qs.filter(q=>q.ok).length,pct=Math.round(ok/qs.length*100);
@@ -543,7 +552,7 @@ function drawTest(){const p=$('#pane'),qs=ts.qs,g=ts.graded,ok=qs.filter(q=>q.ok
   if(q.k==='tf')body=`<div class="tfs">${esc(q.shown)}</div><div class="ch">${[['1','Правда'],['0','Неправда']].map(([v,l])=>`<button class="opt${cls(q,v,v===(q.truth?'1':'0'))}" data-a="ts-ans" data-q="${i}" data-v="${v}" aria-pressed="${q.u===v}" ${g?'disabled':''}>${l}</button>`).join('')}</div>`;
   else if(q.k==='mc')body=`<div class="mc">${q.o.map((o,j)=>`<button class="opt${cls(q,String(j),o===q.a)}" data-a="ts-ans" data-q="${i}" data-v="${j}" aria-pressed="${q.u===String(j)}" ${g?'disabled':''}><span>${esc(o)}</span></button>`).join('')}</div>`;
   else body=`<input class="inp tin" data-q="${i}" value="${esc(q.u||'')}" placeholder="Ваша відповідь" aria-label="Відповідь на питання ${i+1}" autocomplete="off" ${g?'disabled':''}>`;
-  return`<li class="q${g?(q.ok?' qok':' qbad'):''}"><div class="qh"><span>${TL[q.k]}</span><span>${i+1} з ${qs.length}</span></div><div class="qp2">${q.img?imgTag(q,'qimg sm',{z:1}):esc(q.p)}</div>${body}${g&&!q.ok?`<p class="corr">Правильно: <b>${q.k==='tf'?(q.truth?'Правда':'Неправда')+' — '+esc(q.a):esc(q.a)}</b></p>`:''}</li>`}).join('')}</ol>
+  return`<li class="q${g?(q.ok?' qok':' qbad'):''}"><div class="qh"><span>${TL[q.k]}</span><span>${i+1} з ${qs.length}</span></div><div class="qp2">${q.img?imgTag(q,'qimg sm',{z:1}):esc(q.p)}</div>${body}${g&&!q.ok?`<p class="corr">Правильно: <b>${q.k==='tf'?(q.truth?'Правда':'Неправда')+' — '+esc(q.a):esc(q.a)}</b></p>`:''}${g&&q.n?`<p class="knote">${esc(q.n)}</p>`:''}</li>`}).join('')}</ol>
  <div class="acts">${g?'<button class="btn pri" data-a="ts-new">Новий тест</button>':`<button class="btn pri" data-a="ts-sub">${ts.warn?'Все одно перевірити':'Перевірити відповіді'}</button>`}</div>
  ${ts.warn&&!g?`<p class="warn">Без відповіді: ${qs.filter(q=>!q.u).length}. Натисніть ще раз, щоб перевірити.</p>`:''}</div>`}
 function tsSub(){const qs=ts.qs;if(!ts.warn&&qs.some(q=>!q.u)){ts.warn=true;return drawTest()}
@@ -636,7 +645,7 @@ function pickBackup(){let f=$('#bpick');if(!f){f=document.createElement('input')
 const cleanId=x=>typeof x==='string'&&/^[\w.-]{1,60}$/.test(x)?x:null;
 function normDeck(x){if(!x||typeof x!=='object'||!Array.isArray(x.cards))return null;
  return{id:cleanId(x.id)||'d'+uid6(),title:String(x.title||'Без назви').slice(0,120),desc:String(x.desc||'').slice(0,200),lay:LAYV.includes(x.lay)?x.lay:undefined,fl:typeof x.fl==='string'?x.fl.slice(0,60):undefined,ql:typeof x.ql==='string'?x.ql.slice(0,80):undefined,best:typeof x.best==='number'?x.best:undefined,u:+x.u||Date.now(),
-  cards:x.cards.filter(c=>c&&typeof c==='object').map(c=>({id:cleanId(c.id)||'c'+uid6(),t:String(c.t||''),d:String(c.d||''),img:safeImg(c.img)||undefined,m:Math.min(2,Math.max(0,c.m|0)),s:!!c.s})).filter(c=>c.t||c.d||c.img)}}
+  cards:x.cards.filter(c=>c&&typeof c==='object').map(c=>({id:cleanId(c.id)||'c'+uid6(),t:String(c.t||''),d:String(c.d||''),img:safeImg(c.img)||undefined,m:Math.min(2,Math.max(0,c.m|0)),s:!!c.s,o:Array.isArray(c.o)?c.o.slice(0,10).map(v=>String(v).slice(0,400)):undefined,g:typeof c.g==='string'?c.g.slice(0,60):undefined,n:typeof c.n==='string'?c.n.slice(0,400):undefined})).filter(c=>c.t||c.d||c.img)}}
 function importText(text,name){let j=null;try{j=JSON.parse(text)}catch(e){}
  if(j){const list=(Array.isArray(j)?j:Array.isArray(j.decks)?j.decks:[j]).map(normDeck).filter(Boolean);if(!list.length){toast('У файлі немає наборів');return}
   let add=0,upd=0,skip=0;for(const d of list){const i=decks.findIndex(x=>x.id===d.id);
@@ -813,7 +822,7 @@ document.addEventListener('keydown',e=>{const t=e.target,tag=t.tagName;
   else if(e.key==='ArrowLeft'){e.preventDefault();act(ui.track?'fc-no':'fc-prev')}
   else if((e.key==='z'||e.key==='Z'||e.key==='я'||e.key==='Я')&&$('[data-a=zoomc]'))act('zoomc')}
  if(mode==='learn'&&ln&&ln.c){
-  if(!ln.ans&&ln.kind==='mc'&&/^[1-4]$/.test(e.key)&&+e.key<=ln.opts.length&&!/INPUT|TEXTAREA|SELECT/.test(tag))lnPick(+e.key-1);
+  if(!ln.ans&&ln.kind==='mc'&&/^[1-9]$/.test(e.key)&&+e.key<=ln.opts.length&&!/INPUT|TEXTAREA|SELECT/.test(tag))lnPick(+e.key-1);
   else if(ln.ans&&e.key==='Enter'&&tag!=='BUTTON'){e.preventDefault();askNext()}}});
 let presetsDone=false;
 applyBg();setStatus('local');if(cur())render();checkShareLink();
