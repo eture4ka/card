@@ -374,9 +374,16 @@ function keepSess(){clearTimeout(sessT);sessT=null;if(!curId||view!=='deck')retu
  else if(mode==='test'&&ts&&ts.qs)v={ts:{n:ts.n,types:ts.types,qs:ts.qs,graded:ts.graded,warn:ts.warn}};
  if(v){v.t=Date.now();sess[k]=v}else if(sess[k])delete sess[k];else return;
  Object.keys(sess).sort((a,b)=>(sess[b].t||0)-(sess[a].t||0)).slice(40).forEach(x=>delete sess[x]);
- lsSet(SK,sess)}
+ lsSet(SK,sess);pushSess()}
 function keepSessSoon(){clearTimeout(sessT);sessT=setTimeout(keepSess,400)}
-const flushSess=()=>{if(sessT)keepSess()};
+let sessRef=null,sessW=null,sessBusy=false,sessDirty=false;
+function pushSess(now){if(!sessRef)return;clearTimeout(sessW);sessW=setTimeout(async()=>{sessW=null;if(sessBusy){sessDirty=true;return}sessBusy=true;
+ const ks=Object.keys(sess).sort((a,b)=>(sess[b].t||0)-(sess[a].t||0)).slice(0,12),o={};ks.forEach(k=>o[k]=sess[k]);
+ try{await sessRef.set({j:JSON.stringify(o),t:Date.now()})}catch(e){handleErr(e)}sessBusy=false;if(sessDirty){sessDirty=false;pushSess()}},now?0:1500)}
+function pullSess(v){let o=null;try{o=v&&typeof v.j==='string'?JSON.parse(v.j):null}catch(e){}if(!o||typeof o!=='object')return;
+ const k=curId+'|'+mode;let hit=false;for(const [x,r] of Object.entries(o)){if(r&&typeof r==='object'&&(!sess[x]||(sess[x].t||0)<(r.t||0))){sess[x]=r;if(x===k)hit=true}}
+ lsSet(SK,sess);if(hit&&view==='deck'&&cur())runMode()}
+const flushSess=()=>{if(sessT)keepSess();if(sessW)pushSess(true)};
 window.addEventListener('pagehide',flushSess);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSess()});
 function restoreSess(d,p){const k=curId+'|'+mode,v=sess[k];if(!v)return false;const has=new Set(d.cards.map(c=>c.id));let msg='';
  try{if(mode==='cards'&&v.fc&&Array.isArray(v.fc.ids)){const o=v.fc,ids=o.ids.filter(x=>has.has(x));if(!ids.length)return false;
@@ -428,6 +435,7 @@ function merge(docs,definitive){
  const [db,user]=await Promise.all([C.use('db'),C.use('user')]);
  const id=user&&await user.id();if(!db||!id)return;
  col=db.doc('data/users/'+id+'/profile').collection('decks');setStatus('loading');
+ try{sessRef=db.doc('data/users/'+id+'/profile/sess/all');sessRef.get().then(x=>pullSess(x&&typeof x.data==='function'?x.data():x)).catch(()=>{})}catch(e){sessRef=null}
  let timer=setTimeout(()=>{if(status==='loading')setStatus('slow')},10000);
  col.onSnapshot(s=>{const def=!s.metadata.fromCache;if(def){clearTimeout(timer);if(status==='loading'||status==='slow')setStatus('ok')}merge(s.docs,def)},
   e=>{clearTimeout(timer);col=null;setStatus('local');handleErr(e)});
