@@ -365,6 +365,32 @@ function migratePresets(){let ch=false;if(!presets.length)return ch;for(const d 
 const cur=()=>decks.find(d=>d.id===curId);
 const main=$('#main');
 let tick=null,fc=null,ln=null,ts=null,mt=null,dr=null,tts=null;
+/* ---------- session (survives reload) ---------- */
+const SK='kartky.sess';let sess=lsGet(SK,{});if(!sess||typeof sess!=='object'||Array.isArray(sess))sess={};
+const shown={};let sessT=null;
+function keepSess(){clearTimeout(sessT);sessT=null;if(!curId||view!=='deck')return;const k=curId+'|'+mode;let v=null;
+ if(mode==='cards'&&fc)v={fc:{ids:fc.ids,i:fc.i,know:fc.know,learn:fc.learn,hist:fc.hist,end:fc.end}};
+ else if(mode==='learn'&&ln)v={ln:{q:(ln.c&&!ln.ans?[ln.c.id]:[]).concat(ln.q),round:ln.round,tot:ln.tot}};
+ else if(mode==='test'&&ts&&ts.qs)v={ts:{n:ts.n,types:ts.types,qs:ts.qs,graded:ts.graded,warn:ts.warn}};
+ if(v){v.t=Date.now();sess[k]=v}else if(sess[k])delete sess[k];else return;
+ Object.keys(sess).sort((a,b)=>(sess[b].t||0)-(sess[a].t||0)).slice(40).forEach(x=>delete sess[x]);
+ lsSet(SK,sess)}
+function keepSessSoon(){clearTimeout(sessT);sessT=setTimeout(keepSess,400)}
+const flushSess=()=>{if(sessT)keepSess()};
+window.addEventListener('pagehide',flushSess);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSess()});
+function restoreSess(d,p){const k=curId+'|'+mode,v=sess[k];if(!v)return false;const has=new Set(d.cards.map(c=>c.id));let msg='';
+ try{if(mode==='cards'&&v.fc&&Array.isArray(v.fc.ids)){const o=v.fc,ids=o.ids.filter(x=>has.has(x));if(!ids.length)return false;
+   const i=o.ids.slice(0,o.i).filter(x=>has.has(x)).length;
+   fc={ids,i:Math.min(i,ids.length),flip:false,know:o.know|0,learn:(o.learn||[]).filter(x=>has.has(x)),hist:(o.hist||[]).filter(h=>h&&has.has(h.id)),end:!!o.end||i>=ids.length,dir:''};
+   if(!fc.end&&fc.i>0)msg=`Продовжуємо з картки ${fc.i+1} з ${ids.length}`;drawCards()}
+  else if(mode==='learn'&&v.ln&&Array.isArray(v.ln.q)){const q=v.ln.q.filter(x=>has.has(x));if(!q.length)return false;
+   ln={q,round:(v.ln.round||[]).filter(x=>has.has(x)),tot:v.ln.tot|0,timer:null};msg='Продовжуємо раунд заучування';askNext()}
+  else if(mode==='test'&&v.ts&&Array.isArray(v.ts.qs)&&v.ts.qs.length){ts=v.ts;drawTest();
+   if(!ts.graded){const n=ts.qs.filter(q=>q.u!=null).length;if(n){msg=`Тест відновлено: є ${n} з ${ts.qs.length} відповідей`;
+    if(!shown[k]){const j=ts.qs.findIndex(q=>q.u==null),li=$$('#pane .tq > li')[j<0?ts.qs.length-1:Math.max(0,j-1)];if(li)setTimeout(()=>li.scrollIntoView({block:'start'}),60)}}}}
+  else return false}catch(e){delete sess[k];lsSet(SK,sess);return false}
+ if(msg&&!shown[k]){shown[k]=1;toast(msg)}shown[k]=1;return true}
+
 function stopTick(){clearInterval(tick);tick=null;if(ln)clearTimeout(ln.timer)}
 function stats(d){const a=[0,0,0];d.cards.forEach(c=>a[Math.min(2,c.m|0)]++);const n=d.cards.length;return{n,a,pct:n?Math.round(a[2]/n*100):0}}
 const mbar=s=>`<div class="mbar" role="img" aria-label="Нові ${s.a[0]}, вивчаю ${s.a[1]}, вивчено ${s.a[2]}">${s.a.map((v,i)=>`<i class="k${i}" style="width:${s.n?v/s.n*100:0}%"></i>`).join('')}</div>`;
@@ -447,9 +473,10 @@ function renderDeck(){const d=cur(),s=stats(d);
  <div class="tabs" role="tablist" aria-label="Режим навчання">${Object.entries(MODES).map(([k,v])=>`<button class="tab" role="tab" data-a="mode" data-m="${k}" aria-selected="${k===mode}">${v}</button>`).join('')}</div>
  <div id="pane"></div></div></section>
  <section class="band2"><div class="wrap" id="list"></div></section>`;runMode();renderList()}
-function runMode(){stopTick();const d=cur(),p=$('#pane');if(!p)return;
+function runMode(fresh){stopTick();const d=cur(),p=$('#pane');if(!p)return;
  $$('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.m===mode));
  if(!d.cards.length){p.innerHTML=`<div class="panel done"><h2>У наборі ще немає карток</h2><button class="btn pri" data-a="edit">Додати картки</button></div>`;return}
+ if(!fresh&&restoreSess(d,p))return;
  ({cards:runCards,learn:runLearn,test:runTest,match:runMatch})[mode](d,p)}
 function renderList(){const d=cur(),el=$('#list');if(!el)return;const s=stats(d),ns=d.cards.filter(c=>c.s).length,only=ui.listStar&&ns>0;
  const cs=only?d.cards.filter(c=>c.s):d.cards;
@@ -483,16 +510,16 @@ function drawCards(){const d=cur(),p=$('#pane');if(!p)return;
   <div class="cnt"><button class="ic" data-a="fc-undo" ${fc.hist.length?'':'disabled'} aria-label="Повернути попередню картку">${I.undo}</button><span>${fc.i+1} / ${fc.ids.length}</span></div>
   <button class="btn rb yes" data-a="fc-yes"><b>${fc.know}</b><span>Знаю</span>${I.ok}</button>`
  :`<button class="btn rb" data-a="fc-prev" ${fc.i?'':'disabled'} aria-label="Попередня">${I.l}</button><div class="cnt"><span>${fc.i+1} / ${fc.ids.length}</span></div><button class="btn rb" data-a="fc-next" aria-label="Наступна">${I.r}</button>`}</div>
- <div class="opts">${tog('track','Відстежувати прогрес')}${tog('shuf','Перемішати')}${im?`<label class="sel">Вигляд <select data-s="lay">${LAYS.map(([v,n])=>`<option value="${v}"${v===lay?' selected':''}>${n}</option>`).join('')}</select></label>`:''}${isO(c)?'':tog('front',im?(lay==='p|t'?'Спочатку назва':'Спочатку опис'):'Спочатку визначення',ui.front==='d')}${d.cards.some(x=>x.s)?tog('fStar','Лише із зірочкою'):''}</div>
+ <div class="opts">${tog('track','Відстежувати прогрес')}${tog('shuf','Перемішати')}${im?`<label class="sel">Вигляд <select data-s="lay">${LAYS.map(([v,n])=>`<option value="${v}"${v===lay?' selected':''}>${n}</option>`).join('')}</select></label>`:''}${isO(c)?'':tog('front',im?(lay==='p|t'?'Спочатку назва':'Спочатку опис'):'Спочатку визначення',ui.front==='d')}${d.cards.some(x=>x.s)?tog('fStar','Лише із зірочкою'):''}${fc.i>0?'<button class="lk" data-a="fc-restart">Почати спочатку</button>':''}</div>
  <p class="hint">Пробіл — перевернути · ← → — ${ui.track?'«ще вчу» / «знаю»':'гортати'}${ui.track?' · або свайп по картці':''}${im?' · Z — збільшити фото':''}</p></div>`;fc.dir='';
- const nx=d.cards.find(x=>x.id===fc.ids[fc.i+1]);if(hasImg(nx))new Image().src=hq(safeImg(nx.img));fitCard()}
+ const nx=d.cards.find(x=>x.id===fc.ids[fc.i+1]);if(hasImg(nx))new Image().src=hq(safeImg(nx.img));fitCard();keepSess()}
 function fitCard(){const card=$('#card');if(!card)return;card.style.height='';const base=card.clientHeight;let need=base;
  $$('.face',card).filter(f=>f.classList.contains(fc&&fc.flip?'back':'front')).forEach(f=>{if(f.classList.contains('bothf')){const li=$('.long-in',f);if(li)need=Math.max(need,f.clientHeight-li.clientHeight+li.scrollHeight+4)}
   else if(!f.classList.contains('pic')&&!f.classList.contains('pict')){const pb=parseFloat(getComputedStyle(f).paddingBottom)||0;let b=f.scrollHeight;for(const ch of f.children)b=Math.max(b,ch.offsetTop+ch.offsetHeight+pb);need=Math.max(need,b+4)}});
  if(need>base+4)card.style.height=need+'px'}
 let fitT=null;window.addEventListener('resize',()=>{clearTimeout(fitT);fitT=setTimeout(fitCard,150)});
 try{document.fonts&&document.fonts.ready.then(()=>fitCard())}catch(e){}
-function endCards(p){const t=ui.track,n=fc.learn.length;
+function endCards(p){keepSess();const t=ui.track,n=fc.learn.length;
  p.innerHTML=`<div class="panel done"><h2>${t?(n?'Гарна робота! Ще трохи практики':'Чудово! Ви знаєте всі картки'):'Ви переглянули всі картки'}</h2>
  ${t?`<div class="big"><div><b class="okc">${fc.know}</b><span>Знаю</span></div><div><b class="noc">${n}</b><span>Ще вчу</span></div></div>`:''}
  <div class="acts">${n?`<button class="btn pri" data-a="fc-rep">Повторити ${plural(n,CW)}</button>`:''}<button class="btn${n?'':' pri'}" data-a="fc-restart">Почати спочатку</button><button class="btn" data-a="mode" data-m="learn">Перейти до заучування</button>${fc.hist.length?'<button class="btn" data-a="fc-undo">Назад</button>':''}</div></div>`}
@@ -519,7 +546,7 @@ function askNext(){clearTimeout(ln.timer);const d=cur(),p=$('#pane');if(!p)retur
   body=`<p class="qk">Виберіть правильну відповідь</p><div class="mc">${ln.opts.map((v,i)=>`<button class="opt" data-a="ln-pick" data-i="${i}"><kbd>${i+1}</kbd><span>${esc(v)}</span></button>`).join('')}</div>`}
  else body=`<p class="qk">Напишіть ${hasImg(c)?'назву препарату':ui.ans==='d'?'визначення':'термін'}</p><form class="wr" id="lnf"><input class="inp" id="lni" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ваша відповідь" aria-label="Ваша відповідь"><button class="btn pri">Відповісти</button></form><button class="lk" data-a="ln-idk">Не знаю</button>`;
  p.innerHTML=`<div class="panel">${learnTop(d)}<div class="qp"><span class="lab">${esc(qLab(c))}</span>${hasImg(c)?'':`<button class="ic spk" data-a="sayq" aria-label="Озвучити">${I.spk}</button>`}${prompt(c,'qimg')}</div>${body}<div class="fb" id="fb" aria-live="polite"></div></div><div class="opts">${ansSel()}</div>`;
- if(ln.kind==='w')$('#lni').focus({preventScroll:true})}
+ if(ln.kind==='w')$('#lni').focus({preventScroll:true});keepSess()}
 function lnPick(i){if(ln.ans)return;ln.ans=true;const ok=ln.opts[i]===ln.answer;
  $$('.opt').forEach((b,j)=>{b.disabled=true;if(ln.opts[j]===ln.answer)b.classList.add('ok');else if(j===i)b.classList.add('bad')});lnResult(ok,false,null)}
 function lnResult(ok,typo,given){const d=cur(),c=ln.c,fb=$('#fb');$('#lni')?.setAttribute('disabled','');
@@ -529,7 +556,7 @@ function lnResult(ok,typo,given){const d=cur(),c=ln.c,fb=$('#fb');$('#lni')?.set
   if(!typo&&!im)ln.timer=setTimeout(askNext,900)}
  else{ln.q.push(c.id);
   fb.innerHTML=`<p class="badt">${given?`Ваша відповідь: <s>${esc(given)}</s><br>`:given===''?'':'Не зовсім. '}Правильно: <b>${esc(ln.answer)}</b></p><div class="acts">${nb}${given?'<button class="btn" data-a="ln-over">Я відповів(ла) правильно</button>':''}</div>${moreHtml(c)}`}
- renderList()}
+ renderList();keepSess()}
 function learnRound(d,p){const s=stats(d);if(s.a[2]===s.n)return learnAll(d,p);
  p.innerHTML=`<div class="panel done"><h2>Раунд завершено</h2><p class="mut">Вивчено ${s.a[2]} з ${s.n}. Продовжуйте, доки всі картки не стануть «вивченими».</p>${mbar(s)}
  <ul class="rlist">${ln.round.map(id=>d.cards.find(c=>c.id===id)).filter(Boolean).map(c=>`<li><span>${esc(c.t)}</span><span class="pill p${Math.min(2,c.m|0)}">${ST[Math.min(2,c.m|0)]}</span></li>`).join('')}</ul>
@@ -542,7 +569,7 @@ function runTest(d,p){ts={n:Math.min(10,d.cards.length),types:ts?.types||{tf:tru
  p.innerHTML=`<div class="panel"><h2>Налаштуйте тест</h2><div class="fields">
  <label class="sel">Кількість питань <input class="inp" id="tsn" type="number" min="1" max="${d.cards.length}" value="${ts.n}"> <span class="mut">з ${d.cards.length}</span></label>
  <div class="chk">${Object.entries(TL).map(([k,v])=>`<label class="tg"><input type="checkbox" data-tt="${k}" ${ts.types[k]?'checked':''}><span>${v}</span></label>`).join('')}</div>
- <div>${ansSel()}</div></div><button class="btn pri" data-a="ts-go">Створити тест</button></div>`}
+ <div>${ansSel()}</div></div><button class="btn pri" data-a="ts-go">Створити тест</button></div>`;keepSess()}
 function tsGo(){const d=cur();let n=Math.round(+$('#tsn').value)||10;n=Math.max(1,Math.min(d.cards.length,n));
  $$('[data-tt]').forEach(x=>ts.types[x.dataset.tt]=x.checked);let T=Object.keys(TL).filter(k=>ts.types[k]);if(!T.length)T=Object.keys(TL);
  const ord={tf:0,mc:1,w:2};
@@ -559,8 +586,8 @@ function drawTest(){const p=$('#pane'),qs=ts.qs,g=ts.graded,ok=qs.filter(q=>q.ok
   else if(q.k==='mc')body=`<div class="mc">${q.o.map((o,j)=>`<button class="opt${cls(q,String(j),o===q.a)}" data-a="ts-ans" data-q="${i}" data-v="${j}" aria-pressed="${q.u===String(j)}" ${g?'disabled':''}><span>${esc(o)}</span></button>`).join('')}</div>`;
   else body=`<input class="inp tin" data-q="${i}" value="${esc(q.u||'')}" placeholder="Ваша відповідь" aria-label="Відповідь на питання ${i+1}" autocomplete="off" ${g?'disabled':''}>`;
   return`<li class="q${g?(q.ok?' qok':' qbad'):''}"><div class="qh"><span>${TL[q.k]}</span><span>${i+1} з ${qs.length}</span></div><div class="qp2">${q.img?imgTag(q,'qimg sm',{z:1}):esc(q.p)}</div>${body}${g&&!q.ok?`<p class="corr">Правильно: <b>${q.k==='tf'?(q.truth?'Правда':'Неправда')+' — '+esc(q.a):esc(q.a)}</b></p>`:''}${g&&q.n?`<p class="knote">${esc(q.n)}</p>`:''}</li>`}).join('')}</ol>
- <div class="acts">${g?'<button class="btn pri" data-a="ts-new">Новий тест</button>':`<button class="btn pri" data-a="ts-sub">${ts.warn?'Все одно перевірити':'Перевірити відповіді'}</button>`}</div>
- ${ts.warn&&!g?`<p class="warn">Без відповіді: ${qs.filter(q=>!q.u).length}. Натисніть ще раз, щоб перевірити.</p>`:''}</div>`}
+ <div class="acts">${g?'<button class="btn pri" data-a="ts-new">Новий тест</button>':`<button class="btn pri" data-a="ts-sub">${ts.warn?'Все одно перевірити':'Перевірити відповіді'}</button><button class="btn" data-a="ts-new">Новий тест</button>`}</div>
+ ${ts.warn&&!g?`<p class="warn">Без відповіді: ${qs.filter(q=>!q.u).length}. Натисніть ще раз, щоб перевірити.</p>`:''}</div>`;keepSess()}
 function tsSub(){const qs=ts.qs;if(!ts.warn&&qs.some(q=>!q.u)){ts.warn=true;return drawTest()}
  qs.forEach(q=>{q.ok=q.k==='tf'?q.u===(q.truth?'1':'0'):q.k==='mc'?q.u!=null&&q.o[+q.u]===q.a:!!q.u&&check(q.u,q.a)>0});
  ts.graded=true;drawTest();$('#pane').scrollIntoView({behavior:'smooth',block:'start'})}
@@ -772,7 +799,7 @@ function act(a,b){const d=cur();
  case'ln-cont':newRound(d);break;
  case'ln-reset':d.cards.forEach(c=>c.m=0);save(d);renderList();runLearn(d);break;
  case'ts-go':tsGo();break;case'ts-sub':tsSub();break;case'ts-new':runTest(d,$('#pane'));break;
- case'ts-ans':{const q=ts.qs[+b.dataset.q];q.u=b.dataset.v;$$('[data-a="ts-ans"]').filter(x=>x.dataset.q===b.dataset.q).forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===q.u));break}
+ case'ts-ans':{const q=ts.qs[+b.dataset.q];q.u=b.dataset.v;$$('[data-a="ts-ans"]').filter(x=>x.dataset.q===b.dataset.q).forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===q.u));keepSess();break}
  case'mt-go':mtGo();break;case'mt-t':mtTap(b);break;
  case'ed-add':dr.d.cards.push(nc());rows(true);break;
  case'ed-lay':dr.d.lay=b.dataset.v;$$('[data-a=ed-lay]').forEach(x=>x.setAttribute('aria-pressed',x===b));break;
@@ -803,9 +830,9 @@ document.addEventListener('pointerdown',e=>{swiped=false;sx=e.target.closest('#c
 document.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;
  if(Math.abs(dx)>60&&fc&&!fc.end){swiped=true;act(dx>0?(ui.track?'fc-yes':'fc-prev'):(ui.track?'fc-no':'fc-next'))}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.t){const k=t.dataset.t;if(k==='front')ui.front=t.checked?'d':'t';else ui[k]=t.checked;lsSet(UIK,ui);runMode()}
+ if(t.dataset.t){const k=t.dataset.t;if(k==='front')ui.front=t.checked?'d':'t';else ui[k]=t.checked;lsSet(UIK,ui);runMode(k==='shuf'||k==='fStar')}
  else if(t.dataset.s==='lay'){const d=cur();if(d){d.lay=t.value;save(d);fc.flip=false;drawCards();renderList()}}
- else if(t.dataset.s==='ans'){ui.ans=t.value;lsSet(UIK,ui);if(mode==='test'&&ts&&!ts.qs)return;runMode()}
+ else if(t.dataset.s==='ans'){ui.ans=t.value;lsSet(UIK,ui);if(mode==='test'&&ts&&!ts.qs)return;runMode(mode==='test')}
  else if(t.id==='iS'||t.id==='iR'){dr.man=true;impPreview()}});
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id&&t.id.startsWith('cc-'))setCol(t.dataset.k,t.value);
@@ -813,7 +840,7 @@ document.addEventListener('input',e=>{const t=e.target;
  else if(t.id==='eT')dr.d.title=t.value;else if(t.id==='eD')dr.d.desc=t.value;
  else if(t.id==='iT')impPreview();
  else if(t.matches('#eR textarea')){dr.d.cards[+t.closest('.er').dataset.i][t.dataset.f]=t.value;grow(t);eCount()}
- else if(t.classList.contains('tin')&&ts?.qs){ts.qs[+t.dataset.q].u=t.value.trim()?t.value:null}});
+ else if(t.classList.contains('tin')&&ts?.qs){ts.qs[+t.dataset.q].u=t.value.trim()?t.value:null;keepSessSoon()}});
 document.addEventListener('submit',e=>{if(e.target.id!=='lnf')return;e.preventDefault();if(ln.ans)return;const v=$('#lni').value;if(!v.trim())return;
  ln.ans=true;const r=check(v,ln.answer);lnResult(r>0,r===2,v)});
 document.addEventListener('keydown',e=>{const t=e.target,tag=t.tagName;
