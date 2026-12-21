@@ -485,12 +485,18 @@ function drawCards(){const d=cur(),p=$('#pane');if(!p)return;
  :`<button class="btn rb" data-a="fc-prev" ${fc.i?'':'disabled'} aria-label="Попередня">${I.l}</button><div class="cnt"><span>${fc.i+1} / ${fc.ids.length}</span></div><button class="btn rb" data-a="fc-next" aria-label="Наступна">${I.r}</button>`}</div>
  <div class="opts">${tog('track','Відстежувати прогрес')}${tog('shuf','Перемішати')}${im?`<label class="sel">Вигляд <select data-s="lay">${LAYS.map(([v,n])=>`<option value="${v}"${v===lay?' selected':''}>${n}</option>`).join('')}</select></label>`:''}${isO(c)?'':tog('front',im?(lay==='p|t'?'Спочатку назва':'Спочатку опис'):'Спочатку визначення',ui.front==='d')}${d.cards.some(x=>x.s)?tog('fStar','Лише із зірочкою'):''}</div>
  <p class="hint">Пробіл — перевернути · ← → — ${ui.track?'«ще вчу» / «знаю»':'гортати'}${ui.track?' · або свайп по картці':''}${im?' · Z — збільшити фото':''}</p></div>`;fc.dir='';
- const nx=d.cards.find(x=>x.id===fc.ids[fc.i+1]);if(hasImg(nx))new Image().src=hq(safeImg(nx.img))}
+ const nx=d.cards.find(x=>x.id===fc.ids[fc.i+1]);if(hasImg(nx))new Image().src=hq(safeImg(nx.img));fitCard()}
+function fitCard(){const card=$('#card');if(!card)return;card.style.height='';const base=card.clientHeight;let need=base;
+ $$('.face',card).filter(f=>f.classList.contains(fc&&fc.flip?'back':'front')).forEach(f=>{if(f.classList.contains('bothf')){const li=$('.long-in',f);if(li)need=Math.max(need,f.clientHeight-li.clientHeight+li.scrollHeight+4)}
+  else if(!f.classList.contains('pic')&&!f.classList.contains('pict')){const pb=parseFloat(getComputedStyle(f).paddingBottom)||0;let b=f.scrollHeight;for(const ch of f.children)b=Math.max(b,ch.offsetTop+ch.offsetHeight+pb);need=Math.max(need,b+4)}});
+ if(need>base+4)card.style.height=need+'px'}
+let fitT=null;window.addEventListener('resize',()=>{clearTimeout(fitT);fitT=setTimeout(fitCard,150)});
+try{document.fonts&&document.fonts.ready.then(()=>fitCard())}catch(e){}
 function endCards(p){const t=ui.track,n=fc.learn.length;
  p.innerHTML=`<div class="panel done"><h2>${t?(n?'Гарна робота! Ще трохи практики':'Чудово! Ви знаєте всі картки'):'Ви переглянули всі картки'}</h2>
  ${t?`<div class="big"><div><b class="okc">${fc.know}</b><span>Знаю</span></div><div><b class="noc">${n}</b><span>Ще вчу</span></div></div>`:''}
  <div class="acts">${n?`<button class="btn pri" data-a="fc-rep">Повторити ${plural(n,CW)}</button>`:''}<button class="btn${n?'':' pri'}" data-a="fc-restart">Почати спочатку</button><button class="btn" data-a="mode" data-m="learn">Перейти до заучування</button>${fc.hist.length?'<button class="btn" data-a="fc-undo">Назад</button>':''}</div></div>`}
-function flip(){if(!fc||fc.end)return;fc.flip=!fc.flip;$('#card')?.classList.toggle('on',fc.flip)}
+function flip(){if(!fc||fc.end)return;fc.flip=!fc.flip;$('#card')?.classList.toggle('on',fc.flip);fitCard()}
 function fcMark(yes){const d=cur(),c=d.cards.find(x=>x.id===fc.ids[fc.i]);if(!c)return;
  fc.hist.push({id:c.id,m:c.m|0,y:yes});c.m=yes?2:1;yes?fc.know++:fc.learn.push(c.id);save(d);fcGo(1);renderList()}
 function fcGo(k){const j=fc.i+k;if(j<0)return;fc.i=j;fc.flip=false;fc.dir=k>0?'inR':'inL';if(j>=fc.ids.length)fc.end=true;drawCards()}
@@ -614,7 +620,7 @@ const PAL={bg:{t:'Фон',def:'#2a3bd1',sw:[['Кобальт (як було)',''
  ink:{t:'Текст на картках',def:'#15172b',sw:[['Авто (як було)',''],['Чорний','#15172b'],['Темно-сірий','#3d404c'],['Темно-синій','#1d2a5c'],['Коричневий','#4a3426'],['Темно-зелений','#1f4a3a'],['Бордовий','#5c1f2e'],['Білий','#ffffff'],['Кремовий','#f3ecd9'],['Світло-сірий','#c9ccd6']]}};
 const okHex=c=>/^#[0-9a-f]{6}$/i.test(c||'');
 const applyCols=function(u,r){const L=function(h){const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4}).reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0)},ok=c=>/^#[0-9a-f]{6}$/i.test(c||'');['--cob','--on','--paper','--pin','--mut','--line','--ruled','--soft','--ff','--fz'].forEach(k=>r.removeProperty(k));if(/^[A-Za-z ]{2,30}$/.test(u.font||'')&&u.font!=='Onest')r.setProperty('--ff','"'+u.font+'",Onest,system-ui,sans-serif');if(+u.fz>0.5&&+u.fz<2)r.setProperty('--fz',String(+u.fz));if(ok(u.bg)){r.setProperty('--cob',u.bg);r.setProperty('--on',L(u.bg)>.179?'#15172b':'#fff')}const cd=ok(u.card)?u.card:'',ik=ok(u.ink)?u.ink:'';if(cd){r.setProperty('--paper',cd);r.setProperty('--line','color-mix(in srgb,var(--pin) 17%,'+cd+')');r.setProperty('--ruled','color-mix(in srgb,var(--pin) 9%,'+cd+')');r.setProperty('--soft','color-mix(in srgb,var(--pin) 6%,'+cd+')')}const pn=ik||(cd?(L(cd)>.179?'#15172b':'#eef0f7'):'');if(pn){r.setProperty('--pin',pn);r.setProperty('--mut','color-mix(in srgb,'+pn+' 64%,var(--paper))')}};
-function applyBg(){applyCols(ui,document.documentElement.style);
+function applyBg(){applyCols(ui,document.documentElement.style);if(typeof fitCard==='function')setTimeout(fitCard,0);
  for(const k in PAL){const v=okHex(ui[k])?ui[k]:'';$$(`#pop [data-a="col"][data-k="${k}"]`).forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===v));const ci=$('#cc-'+k);if(ci&&v)ci.value=v}}
 function togglePal(open){const p=$('#pop'),b=$('[data-a="theme"]');open=open??p.hidden;
  if(open&&!p.innerHTML)p.innerHTML=Object.entries(PAL).map(([k,g])=>`<h3>${g.t}</h3><div class="sw">${g.sw.map(([n,c])=>`<button data-a="col" data-k="${k}" data-c="${c}" title="${n}" aria-label="${g.t}: ${n}" style="background:${c||(k==='ink'?'#fff':g.def)}">${!c&&k==='ink'?'<span class="auto">Авто</span>':''}</button>`).join('')}</div><label class="cust"><input type="color" id="cc-${k}" data-k="${k}" value="${okHex(ui[k])?ui[k]:g.def}"><span>Свій колір</span></label>`).join('')
