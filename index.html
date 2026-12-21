@@ -496,7 +496,9 @@ const tog=(k,l,on)=>`<label class="tg"><input type="checkbox" data-t="${k}" ${(o
 const ansSel=()=>!anyText(cur())?'':`<label class="sel">Відповідати <select data-s="ans"><option value="d"${ui.ans==='d'?' selected':''}>визначенням</option><option value="t"${ui.ans==='t'?' selected':''}>терміном</option></select></label>`;
 
 /* ---------- flashcards ---------- */
-function runCards(d){const st=d.cards.filter(c=>c.s),pool=ui.fStar&&st.length?st:d.cards;startCards((ui.shuf?shuffle(pool):pool).map(c=>c.id))}
+function runCards(d){let pool=d.cards;if(ui.fStar){const st=pool.filter(c=>c.s);if(st.length)pool=st}
+ if(ui.fNew){const nw=pool.filter(c=>(c.m|0)<2);if(nw.length)pool=nw;else toast('Усі картки вже вивчені — показую весь набір')}
+ startCards((ui.shuf?shuffle(pool):pool).map(c=>c.id))}
 function startCards(ids){fc={ids,i:0,flip:false,know:0,learn:[],hist:[],end:false,dir:'',seed:uid6()};drawCards()}
 function drawCards(){const d=cur(),p=$('#pane');if(!p)return;
  const c=!fc.end&&d.cards.find(x=>x.id===fc.ids[fc.i]);if(!c)return endCards(p);
@@ -519,7 +521,7 @@ function drawCards(){const d=cur(),p=$('#pane');if(!p)return;
   <div class="cnt"><button class="ic" data-a="fc-undo" ${fc.hist.length?'':'disabled'} aria-label="Повернути попередню картку">${I.undo}</button><span>${fc.i+1} / ${fc.ids.length}</span></div>
   <button class="btn rb yes" data-a="fc-yes"><b>${fc.know}</b><span>Знаю</span>${I.ok}</button>`
  :`<button class="btn rb" data-a="fc-prev" ${fc.i?'':'disabled'} aria-label="Попередня">${I.l}</button><div class="cnt"><span>${fc.i+1} / ${fc.ids.length}</span></div><button class="btn rb" data-a="fc-next" aria-label="Наступна">${I.r}</button>`}</div>
- <div class="opts">${tog('track','Відстежувати прогрес')}${tog('shuf','Перемішати')}${im?`<label class="sel">Вигляд <select data-s="lay">${LAYS.map(([v,n])=>`<option value="${v}"${v===lay?' selected':''}>${n}</option>`).join('')}</select></label>`:''}${isO(c)?'':tog('front',im?(lay==='p|t'?'Спочатку назва':'Спочатку опис'):'Спочатку визначення',ui.front==='d')}${d.cards.some(x=>x.s)?tog('fStar','Лише із зірочкою'):''}${fc.i>0?'<button class="lk" data-a="fc-restart">Почати спочатку</button>':''}</div>
+ <div class="opts">${tog('track','Відстежувати прогрес')}${tog('shuf','Перемішати')}${im?`<label class="sel">Вигляд <select data-s="lay">${LAYS.map(([v,n])=>`<option value="${v}"${v===lay?' selected':''}>${n}</option>`).join('')}</select></label>`:''}${isO(c)?'':tog('front',im?(lay==='p|t'?'Спочатку назва':'Спочатку опис'):'Спочатку визначення',ui.front==='d')}${(()=>{const n=d.cards.filter(x=>(x.m|0)<2).length;return ui.fNew||(n&&n<d.cards.length)?tog('fNew',`Лише невивчені (${n})`):''})()}${d.cards.some(x=>x.s)?tog('fStar','Лише із зірочкою'):''}${fc.i>0?'<button class="lk" data-a="fc-restart">Почати спочатку</button>':''}</div>
  <p class="hint">Пробіл — перевернути · ← → — ${ui.track?'«ще вчу» / «знаю»':'гортати'}${ui.track?' · або свайп по картці':''}${im?' · Z — збільшити фото':''}</p></div>`;fc.dir='';
  const nx=d.cards.find(x=>x.id===fc.ids[fc.i+1]);if(hasImg(nx))new Image().src=hq(safeImg(nx.img));fitCard();keepSess()}
 function fitCard(){const card=$('#card');if(!card)return;card.style.height='';const base=card.clientHeight;let need=base;
@@ -840,7 +842,7 @@ document.addEventListener('pointerdown',e=>{swiped=false;sx=e.target.closest('#c
 document.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;
  if(Math.abs(dx)>60&&fc&&!fc.end){swiped=true;act(dx>0?(ui.track?'fc-yes':'fc-prev'):(ui.track?'fc-no':'fc-next'))}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.t){const k=t.dataset.t;if(k==='front')ui.front=t.checked?'d':'t';else ui[k]=t.checked;lsSet(UIK,ui);runMode(k==='shuf'||k==='fStar')}
+ if(t.dataset.t){const k=t.dataset.t;if(k==='front')ui.front=t.checked?'d':'t';else ui[k]=t.checked;lsSet(UIK,ui);runMode(k==='shuf'||k==='fStar'||k==='fNew')}
  else if(t.dataset.s==='lay'){const d=cur();if(d){d.lay=t.value;save(d);fc.flip=false;drawCards();renderList()}}
  else if(t.dataset.s==='ans'){ui.ans=t.value;lsSet(UIK,ui);if(mode==='test'&&ts&&!ts.qs)return;runMode(mode==='test')}
  else if(t.id==='iS'||t.id==='iR'){dr.man=true;impPreview()}});
